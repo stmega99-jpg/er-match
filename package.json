@@ -1,0 +1,15 @@
+{
+  "name": "er-match",
+  "private": true,
+  "description": "Fictional ER acceptance-matching demo (database layer and tests)",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "db:migrate": "bash scripts/migrate.sh",
+    "test:sql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/tests/functional.sql",
+    "test:concurrency": "node db/tests/concurrency.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
