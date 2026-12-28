@@ -1,15 +1,31 @@
 {
-  "name": "er-match",
-  "private": true,
-  "description": "Fictional ER acceptance-matching demo (database layer and tests)",
-  "license": "MIT",
-  "type": "module",
-  "scripts": {
-    "db:migrate": "bash scripts/migrate.sh",
-    "test:sql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/tests/functional.sql",
-    "test:concurrency": "node db/tests/concurrency.mjs"
-  },
-  "dependencies": {
-    "pg": "^8.13.0"
-  }
+    "name": "er-match",
+    "private": true,
+    "description": "Fictional ER acceptance-matching demo (database layer and tests)",
+    "license": "MIT",
+    "type": "module",
+    "scripts": {
+        "db:migrate": "bash scripts/migrate.sh",
+        "test:sql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/tests/functional.sql",
+        "test:concurrency": "node db/tests/concurrency.mjs",
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint"
+    },
+    "dependencies": {
+        "next": "16.5.3",
+        "pg": "^8.13.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1"
+    },
+    "devDependencies": {
+        "@aws-amplifygen3/adapter-nextjs": "^1.1.1",
+        "@types/node": "^20",
+        "@types/react": "^19",
+        "@types/react-dom": "^19",
+        "eslint": "^10",
+        "eslint-config-next": "16.5.3",
+        "typescript": "^5"
+    }
 }

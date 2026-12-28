@@ -4,8 +4,8 @@
 
 状態の凡例: `[x]` 完了、`[~]` 書いたが未実行（実行環境がなかった）、`[ ]` 未着手。
 
-- [ ] 1. ★ 準備：AWS アカウント、AWS CLI、Node.js、`aws login`、`aws-amplify` スキルの導入、公開 GitHub リポジトリ
-- [ ] 2. アプリを作り、何もない状態で preview に公開して、URL が開けることを確かめる
+- [x] 1. ★ 準備：AWS アカウント、AWS CLI、Node.js、`aws login`、`aws-amplify` スキルの導入、公開 GitHub リポジトリ
+- [x] 2. アプリを作り、何もない状態で preview に公開して、URL が開けることを確かめる
 - [~] 3. バックエンドを付け、PostGIS を有効にし、表をマイグレーションで作る（SQL は `db/migrations/`）
 - [~] 4. 架空の病院と当直表のデータを作る（`db/migrations/0003_seed.sql`、病院15か所）
 - [~] 5. 病院を色分けする関数と、全部か無しかで枠を押さえる関数を作る（`db/migrations/0002_functions.sql`）
