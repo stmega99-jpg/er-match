@@ -2,7 +2,7 @@
 -- Tables for the ER acceptance-matching demo. All data is fictional.
 -- Every table carries sim_id so each viewer gets an isolated practice data set.
 
-create extension if not exists postgis;
+create extension if not exists "postgis" with schema extensions cascade;
 
 create table if not exists public.simulations (
   sim_id       uuid primary key default gen_random_uuid(),
@@ -81,3 +81,14 @@ create table if not exists public.assignments (
   shift_id      uuid not null unique references public.doctor_shifts (shift_id) on delete cascade
 );
 create index if not exists assignments_request_idx on public.assignments (request_id);
+
+-- Row level security on every table. No grants go to anon or authenticated on purpose:
+-- the browser never reads these tables directly. Server code (route handlers) calls the
+-- functions in 0002/0003 with the server admin client, which bypasses RLS.
+alter table public.simulations     enable row level security;
+alter table public.specialties     enable row level security;
+alter table public.hospitals       enable row level security;
+alter table public.doctor_shifts   enable row level security;
+alter table public.requests        enable row level security;
+alter table public.request_targets enable row level security;
+alter table public.assignments     enable row level security;

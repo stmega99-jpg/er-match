@@ -6,9 +6,10 @@
 
 - [x] 1. ★ 準備：AWS アカウント、AWS CLI、Node.js、`aws login`、`aws-amplify` スキルの導入、公開 GitHub リポジトリ
 - [x] 2. アプリを作り、何もない状態で preview に公開して、URL が開けることを確かめる
-- [~] 3. バックエンドを付け、PostGIS を有効にし、表をマイグレーションで作る（SQL は `db/migrations/`）
-- [~] 4. 架空の病院と当直表のデータを作る（`db/migrations/0003_seed.sql`、病院15か所）
-- [~] 5. 病院を色分けする関数と、全部か無しかで枠を押さえる関数を作る（`db/migrations/0002_functions.sql`）
+- [x] 3. バックエンドを付け、PostGIS を有効にし、表をマイグレーションで作る（SQL は `migrations/`）
+- [x] 4. 架空の病院と当直表のデータを作る（`migrations/20261229000003_seed.sql`、病院15か所）
+- [x] 5. 病院を色分けする関数と、全部か無しかで枠を押さえる関数を作る（`migrations/20261229000002_functions.sql`）
+- [ ] 3a. 残り：デプロイ時のセキュリティ lint が未実行（この PC に psql も Docker もないため）。psql 16 以上を入れるか AWS_AMPLIFY_PSQL_BIN を設定して ws amplifygen3 db lint --env preview を実行し、結果を確かめる。production へ公開する前（タスク17）までに必ず行う
 - [~] 6. 二重割り当てがないことのテストを作り、結果を数字で残す（`db/tests/`）
 - [ ] 7. 1画面のシミュレータを作る（`aws-amplify` スキルで作る）
 - [ ] 8. ★ Location Service の API キーを作り、地図を表示する

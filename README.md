@@ -21,9 +21,9 @@ Run the steps below before relying on any of it, and fix whatever fails.
 | Path | Content |
 |---|---|
 | `.kiro/specs/er-match/` | `requirements.md`, `design.md`, `tasks.md` |
-| `db/migrations/0001_schema.sql` | Tables (every table has `sim_id`), PostGIS, unique slot assignment |
-| `db/migrations/0002_functions.sql` | `hospital_coverage`, `send_request`, `accept_request`, `doctor_leaves`, `set_sim_time`, `run_incident`, `double_assignment_count` |
-| `db/migrations/0003_seed.sql` | 15 fictional hospitals and shifts, `create_simulation`, `reset_simulation`, `cleanup_old_simulations` |
+| `migrations/20261229000001_schema.sql` | Tables (every table has `sim_id`), PostGIS, unique slot assignment |
+| `migrations/20261229000002_functions.sql` | `hospital_coverage`, `send_request`, `accept_request`, `doctor_leaves`, `set_sim_time`, `run_incident`, `double_assignment_count` |
+| `migrations/20261229000003_seed.sql` | 15 fictional hospitals and shifts, `create_simulation`, `reset_simulation`, `cleanup_old_simulations` |
 | `db/tests/functional.sql` | Assertions for colors, all-or-nothing booking, leave, clock, incident, cleanup |
 | `db/tests/concurrency.mjs` | Parallel accept test (default 50 rounds x 20 calls), writes `db/tests/results/concurrency.json` |
 
@@ -74,3 +74,5 @@ which deletes every simulation unused for 24 hours.
 ## License
 
 MIT, see `LICENSE`.
+
+To run SQL on a deployed backend without psql or Docker: `node scripts/cloud-sql.mjs --env preview --file db/tests/functional.sql` (uses `aws amplifygen3 db token`; the token is never printed).
