@@ -1,0 +1,96 @@
+-- functional.sql
+-- Run against a database that has migrations 0001-0003 applied:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/tests/functional.sql
+-- Expected values follow the seed rules documented in 0003_seed.sql.
+-- Prints "functional tests passed" on success and removes its own simulation.
+
+do $$
+declare
+  c_lon constant double precision := -122.33;
+  c_lat constant double precision := 47.60;
+  v_trio constant text[] := array['neurosurgery', 'oral_surgery', 'plastic_surgery'];
+  v_sim  uuid := public.create_simulation();
+  v_n    int;
+  v_res  jsonb;
+  v_req  uuid;
+  v_h5   uuid;
+  v_h1   uuid;
+begin
+  select h.hospital_id into v_h1 from public.hospitals h where h.sim_id = v_sim and h.name = 'Northbridge General Hospital';
+  select h.hospital_id into v_h5 from public.hospitals h where h.sim_id = v_sim and h.name = 'Alder Point Clinic Hospital';
+
+  -- Coverage at 14:00: hospitals 1,5,6,10,11,15 have all three specialties.
+  select count(*) into v_n from public.hospital_coverage(v_sim, v_trio, c_lon, c_lat) c;
+  if v_n <> 15 then raise exception 'hospital_coverage must keep all 15 hospitals, got %', v_n; end if;
+  select count(*) into v_n from public.hospital_coverage(v_sim, v_trio, c_lon, c_lat) c where c.status = 'green';
+  if v_n <> 6 then raise exception 'expected 6 green at 14:00, got %', v_n; end if;
+  if exists (select 1 from public.hospital_coverage(v_sim, v_trio, c_lon, c_lat) c
+             where c.status = 'yellow' and cardinality(c.missing) = 0) then
+    raise exception 'yellow hospital without a missing specialty';
+  end if;
+
+  -- All-or-nothing accept, then the second hospital is told it is already decided.
+  v_res := public.send_request(v_sim, v_trio, 'all_required', c_lon, c_lat);
+  v_req := (v_res->>'request_id')::uuid;
+  if (v_res->>'target_count')::int <> 6 then raise exception 'expected 6 targets, got %', v_res; end if;
+
+  v_res := public.accept_request(v_sim, v_req, v_h1);
+  if v_res->>'result' <> 'accepted' then raise exception 'expected accepted, got %', v_res; end if;
+  select count(*) into v_n from public.doctor_shifts d where d.sim_id = v_sim and d.status = 'reserved';
+  if v_n <> 3 then raise exception 'expected 3 reserved slots, got %', v_n; end if;
+  select count(*) into v_n from public.request_targets t where t.request_id = v_req and t.status = 'withdrawn';
+  if v_n <> 5 then raise exception 'expected 5 withdrawn targets, got %', v_n; end if;
+
+  v_res := public.accept_request(v_sim, v_req, v_h5);
+  if v_res->>'result' <> 'already_decided' then raise exception 'expected already_decided, got %', v_res; end if;
+
+  -- A second request to the same hospital: slots are gone, nothing changes.
+  v_res := public.send_request(v_sim, v_trio, 'all_required', c_lon, c_lat);
+  v_req := (v_res->>'request_id')::uuid;
+  if (v_res->>'target_count')::int <> 5 then raise exception 'hospital 1 should be yellow now: %', v_res; end if;
+
+  -- Reset restores the initial state.
+  perform public.reset_simulation(v_sim);
+  select count(*) into v_n from public.doctor_shifts d where d.sim_id = v_sim and d.status <> 'open';
+  if v_n <> 0 then raise exception 'reset left % non-open slots', v_n; end if;
+  select count(*) into v_n from public.requests r where r.sim_id = v_sim;
+  if v_n <> 0 then raise exception 'reset left requests'; end if;
+
+  -- The doctor leaves: the hospital turns yellow but stays on the list.
+  select h.hospital_id into v_h5 from public.hospitals h where h.sim_id = v_sim and h.name = 'Alder Point Clinic Hospital';
+  if public.doctor_leaves(v_sim, v_h5, 'plastic_surgery') <> 1 then raise exception 'doctor_leaves should remove 1 slot'; end if;
+  if not exists (select 1 from public.hospital_coverage(v_sim, v_trio, c_lon, c_lat) c
+                 where c.hospital_id = v_h5 and c.status = 'yellow' and c.missing = array['plastic_surgery']) then
+    raise exception 'hospital 5 should be yellow, missing plastic_surgery';
+  end if;
+
+  -- "At least 2": hospital 5 still qualifies with 2 of 3 and books exactly those 2.
+  v_res := public.send_request(v_sim, v_trio, 'at_least_2', c_lon, c_lat);
+  v_req := (v_res->>'request_id')::uuid;
+  v_res := public.accept_request(v_sim, v_req, v_h5);
+  if v_res->>'result' <> 'accepted' or jsonb_array_length(v_res->'reserved_specialties') <> 2 then
+    raise exception 'at_least_2 accept failed: %', v_res;
+  end if;
+
+  -- Clock to 23:00: night schedule applies, nobody has all three.
+  perform public.reset_simulation(v_sim);
+  perform public.set_sim_time(v_sim, timestamptz '2027-01-11 23:00:00+00');
+  select count(*) into v_n from public.hospital_coverage(v_sim, v_trio, c_lon, c_lat) c where c.status = 'green';
+  if v_n <> 0 then raise exception 'expected 0 green at 23:00, got %', v_n; end if;
+
+  -- Incident: 10 ambulances, 6 green hospitals, 6 matched, 4 unmatched, 0 double assignments.
+  perform public.reset_simulation(v_sim);
+  v_res := public.run_incident(v_sim);
+  if (v_res->>'confirmed')::int <> 6 or (v_res->>'unmatched')::int <> 4
+     or (v_res->>'double_assignments')::int <> 0 then
+    raise exception 'unexpected incident result: %', v_res;
+  end if;
+
+  -- Cleanup of old simulations.
+  update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
+  if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;
+  if exists (select 1 from public.hospitals h where h.sim_id = v_sim) then raise exception 'cleanup left rows'; end if;
+
+  raise notice 'functional tests passed';
+end
+$$;
