@@ -177,6 +177,41 @@ begin
   select count(*) into v_n from public.travel_times;
   if v_n <> 15 then raise exception 'expected 15 travel times, got %', v_n; end if;
 
+  -- AI call limits (0010). Run inside a sub-block that is rolled back at the end,
+  -- so the test does not use up the real daily counters.
+  begin
+    declare
+      v_today date := (now() at time zone 'UTC')::date;
+      v_glob  int;
+      v_c     jsonb;
+    begin
+      select coalesce((select u.calls from public.ai_usage u where u.day = v_today and u.scope = 'global'), 0)
+        into v_glob;
+      -- Per practice set: limit 2 -> allowed, allowed, refused.
+      v_c := public.claim_ai_call(v_sim, 2, v_glob + 100);
+      if (v_c->>'allowed')::boolean is not true then raise exception 'first AI call should be allowed: %', v_c; end if;
+      v_c := public.claim_ai_call(v_sim, 2, v_glob + 100);
+      if (v_c->>'allowed')::boolean is not true then raise exception 'second AI call should be allowed: %', v_c; end if;
+      v_c := public.claim_ai_call(v_sim, 2, v_glob + 100);
+      if (v_c->>'allowed')::boolean or v_c->>'reason' <> 'per_sim_limit' then
+        raise exception 'third AI call should hit the per-set limit: %', v_c;
+      end if;
+      -- Global: a limit equal to today's count (2 used above) refuses, and the per-set
+      -- counter is given back.
+      select u.calls into v_glob from public.ai_usage u where u.day = v_today and u.scope = 'global';
+      v_c := public.claim_ai_call(v_sim, 100, v_glob);
+      if (v_c->>'allowed')::boolean or v_c->>'reason' <> 'global_limit' then
+        raise exception 'AI call should hit the global limit: %', v_c;
+      end if;
+      if (select u.calls from public.ai_usage u where u.day = v_today and u.scope = v_sim::text) <> 2 then
+        raise exception 'a refused global claim must give back the per-set count';
+      end if;
+      raise exception 'rollback_ai_limit_test';
+    end;
+  exception when others then
+    if sqlerrm <> 'rollback_ai_limit_test' then raise; end if;
+  end;
+
   -- Cleanup of old simulations.
   update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
   if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;

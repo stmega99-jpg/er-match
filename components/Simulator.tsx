@@ -90,6 +90,8 @@ export default function Simulator() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [symptom, setSymptom] = useState("");
+  const [aiNote, setAiNote] = useState<string | null>(null);
 
   const call = useCallback(
     async (body: Record<string, unknown>) => {
@@ -150,6 +152,38 @@ export default function Simulator() {
     if (next.length < 2) setCondition("all_required");
     if (snap) void call({ action: "state", sim_id: snap.sim_id, required: next });
   };
+  // AI proposes specialties only; the paramedic edits them and sends the request.
+  const suggest = async () => {
+    if (!snap) return;
+    setBusy(true);
+    setError(null);
+    setAiNote(null);
+    try {
+      const res = await fetch("/api/suggest", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sim_id: snap.sim_id, text: symptom }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error ?? "Request failed");
+      const codes = (json.specialties as string[]).slice(0, 5);
+      setRequired(codes);
+      if (codes.length < 2) setCondition("all_required");
+      const labels = codes.map(specialtyLabel).join(", ");
+      setAiNote(
+        json.source === "ai"
+          ? `AI suggestion: ${labels}.${json.reason ? ` ${json.reason}` : ""} Check and edit before sending.`
+          : `${json.note} Suggestion: ${labels}. Check and edit before sending.`,
+      );
+      setBusy(false);
+      await call({ action: "state", sim_id: snap.sim_id, required: codes });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Request failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const names = new Map(snap?.hospitals.map((h) => [h.hospital_id, h.name]));
   const numberOf = new Map(snap?.requests.map((r) => [r.request_id, r.request_no]));
   const targetsOf = (id: string) => (snap?.targets ?? []).filter((t) => t.request_id === id);
@@ -295,6 +329,29 @@ export default function Simulator() {
           <div style={{ display: "grid", gap: "1rem", alignContent: "start" }}>
             <section className="card">
               <h2>Paramedic request</h2>
+              <label className="muted" htmlFor="symptom">Symptoms (fictional, text only)</label>
+              <textarea
+                id="symptom"
+                rows={3}
+                maxLength={500}
+                value={symptom}
+                onChange={(e) => setSymptom(e.target.value)}
+                placeholder="e.g. Fell from a bicycle, deep cut on the cheek, broken teeth, hit the head."
+                style={{ width: "100%", font: "inherit", marginBottom: "0.4rem" }}
+              />
+              <div className="row" style={{ marginBottom: "0.4rem" }}>
+                <button disabled={!snap || busy || symptom.trim().length < 3} onClick={suggest}>
+                  Suggest specialties
+                </button>
+                <span className="muted">
+                  AI suggests specialties only. The paramedic decides. Do not enter real patient information.
+                </span>
+              </div>
+              {aiNote && (
+                <p role="status" className="muted">
+                  <Live text={aiNote} />
+                </p>
+              )}
               <div className="checks" role="group" aria-label="Needed specialties">
                 {SPECIALTIES.map((s) => (
                   <label key={s.code}>
