@@ -33,6 +33,7 @@
 - 公開 URL：評価の時点で、人と AI の両方が開けること。
 - 公開 GitHub リポジトリと README、OSI 承認のライセンス（MIT）。
 - ★ デモ動画：3分未満。動画の中で大会名を声に出す。説明文の先頭に `#AWSAmplifyCompetition`。YouTube、Vimeo、Facebook Video、Youku のどれか。第三者の商標や著作権のある音楽は使わない。
+  - 2026-12-29 アップロード済み（YouTube、限定公開）：https://youtu.be/aY6NM4jgj4c 。2分26秒、ナレーションは Amazon Polly（Matthew、ニューラル）、大会名を2回声で言う、説明文の先頭は #AWSAmplifyCompetition、音楽なし。作り方は scripts/video-audio.mjs → video-record.mjs → video-build.mjs
 - ★ Builder Center の記事：500語以上。概要と課題、気づき、コミュニティ向けのヒント、学び、運用コスト、部門、アプリ・リポジトリ・動画へのリンク。
 - ★ 部門を1つ選び、タグを付ける（社会貢献 `#social-good` を想定）。
 - ★ 応募フォームから提出する。【未確認】

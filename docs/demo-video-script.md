@@ -1,5 +1,7 @@
 # ER Match: demo video script
 
+Uploaded: <https://youtu.be/aY6NM4jgj4c> (YouTube, unlisted), 2:26.
+
 Target length **2:40** (limit: under 3:00). About 310 words of narration. Read by Amazon Polly at
 about 150 words per minute, that is about 2:05 of speech, which leaves time for pauses while the
 screen changes. The final scene lengths follow the length of each generated audio file.

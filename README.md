@@ -12,6 +12,8 @@ AWS Amplify Gen 3.
 
 **<https://er-match.amplify.app>** (no sign-in)
 
+Demo video (2:26): <https://youtu.be/aY6NM4jgj4c>
+
 In 30 seconds:
 
 1. Look at the map and the list: green hospitals have every needed specialty on duty; yellow
