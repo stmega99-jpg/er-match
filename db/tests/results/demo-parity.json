@@ -1,0 +1,67 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "name": "demo data: positions and travel times match the database",
+      "ok": true
+    },
+    {
+      "name": "seed: the same 154 doctor slots",
+      "ok": true
+    },
+    {
+      "name": "colors at 14:00 for neurosurgery+oral_surgery+plastic_surgery (6 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 14:00 for obstetrics+emergency (9 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 14:00 for pediatrics+ent (9 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 14:00 for neurosurgery+obstetrics+emergency+pediatrics+ent (3 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 23:00 for neurosurgery+oral_surgery+plastic_surgery (0 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 23:00 for obstetrics+emergency (0 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 23:00 for pediatrics+ent (0 green)",
+      "ok": true
+    },
+    {
+      "name": "colors at 23:00 for neurosurgery+obstetrics+emergency+pediatrics+ent (0 green)",
+      "ok": true
+    },
+    {
+      "name": "reset: clock back to 14:00",
+      "ok": true
+    },
+    {
+      "name": "accident: same hospital for each of the 10 ambulances (6 matched, 4 unmatched)",
+      "ok": true
+    },
+    {
+      "name": "accident: matched / unmatched / double assignments",
+      "ok": true
+    },
+    {
+      "name": "accident: colors afterwards",
+      "ok": true
+    },
+    {
+      "name": "reset after the accident: starting colors again",
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "finished_at": "2026-12-29T04:59:19.462Z"
+}

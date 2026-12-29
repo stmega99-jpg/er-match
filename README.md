@@ -93,3 +93,5 @@ AWS credentials, two things per point. The result is in `db/tests/results/positi
 
 Limits: this checks against Places data only, which can miss a facility. Clinics, doctors' offices
 and one urgent-care center are within 500 m of some points (listed under `healthcare_within_radius`).
+
+Offline demo parity: `CLOUD_ENV=preview node db/tests/demo-parity.mjs` runs the same steps on the database and on `lib/demo-engine.mjs` (result in `db/tests/results/demo-parity.json`). Open `?demo=1` to see the offline demo while the server is up.

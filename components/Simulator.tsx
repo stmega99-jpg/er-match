@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CLOCK_PRESETS, SPECIALTIES, specialtyLabel } from "@/lib/specialties";
 import HospitalMap from "@/components/HospitalMap";
 import HowItWorks from "@/components/HowItWorks";
+import { createDemo } from "@/lib/demo-engine.mjs";
 import { SAMPLES, type Sample } from "@/lib/samples";
 
 type Coverage = {
@@ -62,6 +63,10 @@ function missingText(missing: string[] | null | undefined) {
 
 const STORAGE_KEY = "er-match-sim-id";
 const EXPIRED_TEXT = "Your practice data expired. A new one was created.";
+const DEMO_SWITCH_TEXT = "The server is not available, so the page switched to the offline demo.";
+// The server could not answer: no response at all, or a 5xx. 4xx answers (bad input,
+// expired data) are normal app answers and never switch to the demo.
+const serverDown = (status: number | null) => status === null || status >= 500;
 const DEFAULT_REQUIRED = ["neurosurgery", "oral_surgery", "plastic_surgery"];
 
 // Browser translators replace text nodes with their own elements, so React keeps
@@ -95,17 +100,42 @@ export default function Simulator() {
   const [busy, setBusy] = useState(false);
   const [symptom, setSymptom] = useState("");
   const [aiNote, setAiNote] = useState<string | null>(null);
+  // Offline demo (lib/demo-engine.mjs): colors, Accident, 23:00 and Reset run in the browser.
+  const demo = useRef<ReturnType<typeof createDemo> | null>(null);
+  const [demoMode, setDemoMode] = useState(false);
+  const enterDemo = useCallback((req: string[]) => {
+    demo.current = createDemo();
+    setDemoMode(true);
+    return demo.current.handle({ action: "init", required: req }).json as unknown as Snapshot;
+  }, []);
 
   const call = useCallback(
     async (body: Record<string, unknown>) => {
       setBusy(true);
       setError(null);
+      if (demo.current) {
+        const r = demo.current.handle({ required, ...body });
+        setBusy(false);
+        if (r.status !== 200) {
+          setError((r.json as { error?: string }).error ?? "Not available in the offline demo.");
+          return null;
+        }
+        setSnap(r.json as unknown as Snapshot);
+        return r.json as unknown as Snapshot;
+      }
       try {
         const res = await fetch("/api/sim", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ required, ...body }),
-        });
+        }).catch(() => null);
+        if (!res || serverDown(res.status)) {
+          const s = enterDemo(required);
+          setSnap(s);
+          setIncident(null);
+          setMessage(DEMO_SWITCH_TEXT);
+          return s;
+        }
         let json = await res.json();
         if (res.status === 410) {
           // The practice set was removed after 24 hours unused: start a new one.
@@ -131,18 +161,30 @@ export default function Simulator() {
         setBusy(false);
       }
     },
-    [required],
+    [required, enterDemo],
   );
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
+      // ?demo=1 opens the offline demo directly (for checking it while the server is up).
+      if (new URLSearchParams(window.location.search).get("demo") === "1") {
+        if (!cancelled) setSnap(enterDemo(DEFAULT_REQUIRED));
+        return;
+      }
       try {
         const res = await fetch("/api/sim", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "init", sim_id: localStorage.getItem(STORAGE_KEY), required: DEFAULT_REQUIRED }),
-        });
+        }).catch(() => null);
+        if (!res || serverDown(res.status)) {
+          if (!cancelled) {
+            setSnap(enterDemo(DEFAULT_REQUIRED));
+            setMessage(DEMO_SWITCH_TEXT);
+          }
+          return;
+        }
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? "Request failed");
         if (cancelled) return;
@@ -157,7 +199,7 @@ export default function Simulator() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [enterDemo]);
   const act = async (body: Record<string, unknown>) => {
     if (!snap) return null;
     return call({ sim_id: snap.sim_id, ...body });
@@ -279,6 +321,19 @@ export default function Simulator() {
         Fictional demo with made-up data. It cannot be used in a real emergency.
       </div>
       <main className="wrap">
+        {demoMode && (
+          <div className="card demo-banner" role="note">
+            <strong>Offline demo: this view is a reproduction running in your browser.</strong>
+            <div>
+              The real all-or-nothing booking and the protection against simultaneous presses run on the
+              server. This view only reproduces the results in your browser and saves nothing.
+            </div>
+            <div className="muted">
+              Available here: colors, the Accident button, moving the clock to 23:00, and Reset. Reload the page
+              to try the server again.
+            </div>
+          </div>
+        )}
         <HowItWorks />
         <header className="row" style={{ justifyContent: "space-between" }}>
           <div>
@@ -349,7 +404,7 @@ export default function Simulator() {
                     </select>
                     <button
                       className="small"
-                      disabled={busy}
+                      disabled={busy || demoMode}
                       onClick={() => doctorLeaves(h.hospital_id, leaving[h.hospital_id] ?? h.present[0])}
                     >
                       Doctor leaves
@@ -366,7 +421,7 @@ export default function Simulator() {
               <div className="row" role="group" aria-label="Sample cases" style={{ marginBottom: "0.3rem" }}>
                 <span className="muted">Samples:</span>
                 {SAMPLES.map((s) => (
-                  <button key={s.id} className="small" disabled={!snap || busy} onClick={() => applySample(s)}>
+                  <button key={s.id} className="small" disabled={!snap || busy || demoMode} onClick={() => applySample(s)}>
                     {s.label}
                   </button>
                 ))}
@@ -385,7 +440,7 @@ export default function Simulator() {
                 style={{ width: "100%", font: "inherit", marginBottom: "0.4rem" }}
               />
               <div className="row" style={{ marginBottom: "0.4rem" }}>
-                <button disabled={!snap || busy || symptom.trim().length < 3} onClick={suggest}>
+                <button disabled={!snap || busy || demoMode || symptom.trim().length < 3} onClick={suggest}>
                   Suggest specialties
                 </button>
                 <span className="muted">
@@ -417,7 +472,7 @@ export default function Simulator() {
                   <option value="all_required">Only hospitals with every specialty</option>
                   <option value="at_least_2" disabled={required.length < 2}>Hospitals with 2 or more</option>
                 </select>
-                <button className="primary" disabled={!snap || busy} onClick={send}>Send request to all</button>
+                <button className="primary" disabled={!snap || busy || demoMode} onClick={send}>Send request to all</button>
               </div>
             </section>
 
@@ -466,7 +521,7 @@ export default function Simulator() {
                             )}
                           </span>
                           {t.status === "pending" ? (
-                            <button className="small" disabled={busy} onClick={() => accept(r.request_id, t.hospital_id)}>
+                            <button className="small" disabled={busy || demoMode} onClick={() => accept(r.request_id, t.hospital_id)}>
                               Accept
                             </button>
                           ) : (
