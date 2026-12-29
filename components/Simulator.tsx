@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { CLOCK_PRESETS, SPECIALTIES, specialtyLabel } from "@/lib/specialties";
 import HospitalMap from "@/components/HospitalMap";
+import HowItWorks from "@/components/HowItWorks";
+import { SAMPLES, type Sample } from "@/lib/samples";
 
 type Coverage = {
   hospital_id: string;
@@ -184,6 +186,16 @@ export default function Simulator() {
     }
   };
 
+  // Sample buttons: fixed text and specialties, no AI call. Condition: every specialty.
+  const applySample = async (s: Sample) => {
+    if (!snap) return;
+    setSymptom(s.text);
+    setRequired(s.specialties);
+    setCondition("all_required");
+    setAiNote(`Sample "${s.label}": ${s.specialties.map(specialtyLabel).join(", ")}. No AI was used. Check and edit before sending.`);
+    await call({ action: "state", sim_id: snap.sim_id, required: s.specialties });
+  };
+
   const names = new Map(snap?.hospitals.map((h) => [h.hospital_id, h.name]));
   const numberOf = new Map(snap?.requests.map((r) => [r.request_id, r.request_no]));
   const targetsOf = (id: string) => (snap?.targets ?? []).filter((t) => t.request_id === id);
@@ -246,6 +258,7 @@ export default function Simulator() {
         Fictional demo with made-up data. It cannot be used in a real emergency.
       </div>
       <main className="wrap">
+        <HowItWorks />
         <header className="row" style={{ justifyContent: "space-between" }}>
           <div>
             <h1 style={{ margin: 0 }}>ER Match</h1>
@@ -329,6 +342,17 @@ export default function Simulator() {
           <div style={{ display: "grid", gap: "1rem", alignContent: "start" }}>
             <section className="card">
               <h2>Paramedic request</h2>
+              <div className="row" role="group" aria-label="Sample cases" style={{ marginBottom: "0.3rem" }}>
+                <span className="muted">Samples:</span>
+                {SAMPLES.map((s) => (
+                  <button key={s.id} className="small" disabled={!snap || busy} onClick={() => applySample(s)}>
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+              <p className="muted" style={{ marginTop: 0 }}>
+                The specialty combinations are samples to show how the system works. They are not medical judgments.
+              </p>
               <label className="muted" htmlFor="symptom">Symptoms (fictional, text only)</label>
               <textarea
                 id="symptom"

@@ -176,3 +176,12 @@ button.small { padding: 0.15rem 0.5rem; font-size: 0.85rem; }
   font-size: 0.88rem;
   columns: 2;
 }
+
+.how summary { cursor: pointer; }
+.how-grid {
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: 0.7rem;
+}
+.how-figure svg { width: 100%; height: auto; display: block; }

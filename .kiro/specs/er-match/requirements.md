@@ -46,7 +46,7 @@
 - サインインなしで開ける1画面に、地図、隊員の要請、病院の応答ボタン、「事故」ボタン、「リセット」ボタン、時計を置く。
 - 見本ボタンを3つ置く。
   - 顔のけが（Neurosurgery・Oral surgery・Plastic surgery）
-  - 妊婦さんの急病（Obstetrics・Emergency/critical care・関連する科の例として Neurosurgery）
+  - 妊婦さんの急病（Obstetrics・Emergency/critical care）
   - 子どもの誤飲（Pediatrics・ENT）
 - 見本ボタンの近くに「科の組み合わせは仕組みを見せるための見本で、医療の判断ではありません」と書く。
 - 「事故」ボタンで10台の救急車が同時に要請し、枠が埋まるたびに病院が緑から黄色に変わる。最後に「二重割り当て 0件」を数字で出す。

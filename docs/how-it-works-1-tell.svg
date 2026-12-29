@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 220" width="360" height="220" role="img" aria-label="Step 1, Tell: the paramedic types symptoms, AI suggests specialties, the paramedic checks and edits them." font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+  <rect x="0.5" y="0.5" width="359" height="219" rx="10" fill="#ffffff" stroke="#d8dde3"/>
+  <circle cx="26" cy="26" r="13" fill="#2455c3"/>
+  <text x="26" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff" translate="no">1</text>
+  <text x="48" y="32" font-size="17" font-weight="700" fill="#1b1f24">Tell</text>
+  <rect x="18" y="52" width="150" height="66" rx="6" fill="#f6f7f9" stroke="#d8dde3"/>
+  <text x="28" y="72" font-size="12" fill="#1b1f24" font-weight="700">Paramedic types</text>
+  <text x="28" y="90" font-size="11" fill="#5b6672">“Deep cut on the cheek,</text>
+  <text x="28" y="106" font-size="11" fill="#5b6672">broken teeth, hit head”</text>
+  <line x1="172" y1="85" x2="196" y2="85" stroke="#5b6672" stroke-width="2"/>
+  <path d="M 196 85 l -7 -4 v 8 z" fill="#5b6672" transform="rotate(0 196 85)"/>
+  <rect x="200" y="52" width="142" height="66" rx="6" fill="#eef3ff" stroke="#2455c3"/>
+  <text x="210" y="72" font-size="12" fill="#1b1f24" font-weight="700">AI suggests</text>
+  <text x="210" y="90" font-size="11" fill="#1b1f24">Neurosurgery</text>
+  <text x="210" y="106" font-size="11" fill="#1b1f24">Oral + Plastic surgery</text>
+  <line x1="271" y1="122" x2="271" y2="140" stroke="#5b6672" stroke-width="2"/>
+  <path d="M 271 140 l -7 -4 v 8 z" fill="#5b6672" transform="rotate(90 271 140)"/>
+  <rect x="70" y="144" width="272" height="48" rx="6" fill="#e3f6ea" stroke="#1f9d55"/>
+  <text x="82" y="164" font-size="12" fill="#1b1f24" font-weight="700">Paramedic checks and edits</text>
+  <text x="82" y="181" font-size="11" fill="#5b6672">Nothing is sent until they press Send.</text>
+  <text x="18" y="210" font-size="10" fill="#5b6672">AI only suggests specialties. It never removes or picks a hospital.</text>
+</svg>

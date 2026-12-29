@@ -18,7 +18,7 @@
 - [x] 8. ★ Location Service の API キーを作り、地図を表示する（キーは geo-maps のみ・リファラー制限つき。病院の丸、救急車の EMS マーカー、凡例を preview で確認済み）
 - [x] 9. ★ 権限モードを確かめてから、サーバー側で到着時間を出す（方式を変更：権限モードは scoped のまま。到着時間は `scripts/calc-travel-times.mjs` で実際の道路で事前に一度だけ計算し、migration 0008 の `travel_times` 表に入れた。15病院すべてに表示し、緑は到着時間の早い順。preview で確認済み）
 - [x] 10. ★ Bedrock を一次連携でつなぎ、科の候補を出す（統合 `er_match_ai`、Nova Lite `us.amazon.nova-lite-v1:0` に固定、preview のみ接続、scoped のまま。`/api/suggest` は入力を保存しない。呼び出しの上限は練習用データごとに1日10回・全体で1日200回（migration 0010）、超えたらキーワードの規則で候補を返す。文字入力のみ。production への接続はタスク17の前に行う）
-- [ ] 11. 見本ボタン3つと、冒頭の3枚の図を入れる
+- [x] 11. 見本ボタン3つと、冒頭の3枚の図を入れる（見本は決まった入力で AI を呼ばない、押すと条件は「全部そろう病院だけ」。図は画面冒頭の折りたためる「How it works」と `docs/how-it-works-*.svg` / `.png`。元は `lib/figures.mjs`、書き出しは `scripts/export-figures.mjs`。preview で確認済み）
 - [ ] 12. 見る人ごとの練習用データ、リセット、古いデータの自動削除（SQL 関数は `0003_seed.sql`、定期実行は未着手）
 - [ ] 13. ブラウザだけで動くデモ表示を入れる
 - [ ] 14. 呼び出し回数の上限と、エラー時の表示を入れる
