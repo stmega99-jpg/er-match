@@ -1,0 +1,25 @@
+Proof: the aws-amplify skill is installed in the Agent Toolkit for AWS and was used to build ER Match.
+
+Command:   aws agent-toolkit list-installed-skills
+Run at:    2026-12-29T13:43:13Z
+AWS CLI:   aws-cli/2.44.8 Python/3.14.10 Windows/11 exe/AMD64
+Installed skills in total: 78. Entries for aws-amplify:
+
+  name: aws-amplify
+  agent: Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf)
+  path: C:\Users\<user>/.agents\skills\aws-amplify\SKILL.md
+
+  name: aws-amplify
+  agent: Claude Code
+  path: C:\Users\<user>/.claude/skills\aws-amplify\SKILL.md
+
+  name: aws-amplify
+  agent: Kiro
+  path: C:\Users\<user>/.kiro/skills\aws-amplify\SKILL.md
+
+This app was built in Kiro, which loads the skill from the "Kiro" path above.
+Every step used the skill's commands: aws amplifygen3 create, local backend add, deploy (preview and production),
+integration connect bedrock, db token / db lint, var set, app get. See README.md ("Built with the aws-amplify skill")
+and the commit history of this repository.
+
+The Windows user name in the paths is replaced with <user>.

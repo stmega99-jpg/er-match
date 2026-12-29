@@ -203,6 +203,9 @@ This app was built with the `aws-amplify` skill of the Agent Toolkit for AWS, us
 as the contest rules require: the app, the backend and its migrations, the Bedrock integration,
 deployments and checks all use `aws amplifygen3`.
 
+Proof that the skill is installed: [`docs/agent-toolkit-proof.txt`](docs/agent-toolkit-proof.txt), the output of
+`aws agent-toolkit list-installed-skills` (the Windows user name is replaced with `<user>`).
+
 <!-- Add the AI-use declaration here once the contest rules are checked (tasks.md: submission). -->
 
 ## License

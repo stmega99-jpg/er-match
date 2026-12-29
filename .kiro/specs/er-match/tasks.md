@@ -23,7 +23,7 @@
 - [x] 13. ブラウザだけで動くデモ表示を入れる（範囲は色分け、事故ボタン、23:00、リセットの4つ。`/api/sim` が応答しないか 5xx のとき自動で切り替え、`?demo=1` でも開ける。保存なし。規則は `lib/demo-engine.mjs`、データは `lib/demo-data.mjs`。DB と同じ結果かは `db/tests/demo-parity.mjs`（15項目）で確認。preview で確認済み）
 - [x] 14. 呼び出し回数の上限と、エラー時の表示を入れる（`/api/sim` の上限は 7a。Bedrock は タスク10。地図は動かせる範囲とズーム 10〜16 に制限。AWS Budgets `er-match-monthly-5usd`：月5ドル、実際の費用と予測が超えたら funwarisay@gmail.com にメール。つながらないときの表示を短い英文に統一。preview で確認済み）
 - [x] 15. 定期的な軽いアクセスを入れる（`/api/keepalive` と `.github/workflows/keepalive.yml`、3日おき。呼ぶと Last used が更新されることを preview で確認済み。GitHub Actions の手動実行 #1 が成功）
-- [~] 15a. keepalive の呼ぶ先を production（https://er-match.amplify.app/api/keepalive）に切り替えた。残り：GitHub Actions から手動で1回実行して成功を確かめる
+- [x] 15a. keepalive の呼ぶ先を production（https://er-match.amplify.app/api/keepalive）に切り替え、`gh workflow run keepalive.yml` で手動実行して成功（2026-12-29 22:08 JST、run 52527315469、応答 {"ok":true}）
 - [x] 16. README を書く（目次は Try it / How it works / Features / Architecture / Safety and limits / Tests and evidence / Run it yourself / Keeping it running / Repository layout / Built with the aws-amplify skill / License。画像4枚を GitHub で確認済み。公開 URL は本番公開の後に production に差し替える）
 - [x] 17. ★ production への公開を確かめてから「はい」を出す（2026-12-29 に公開：https://er-match.amplify.app。migration 13件を適用。地図のキーに production の URL を追加。画面、`/api/sim`（色分け・事故 6/4・二重割り当て0・リセット）、`/api/suggest`（AI）、`/api/keepalive` を確認。production の DB で機能テスト1回合格、lint はエラー0で残りは意図どおりの no_api_grant 10件）
 - [ ] 18. ★ 応募の提出物をそろえる
