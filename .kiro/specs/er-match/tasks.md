@@ -9,9 +9,9 @@
 - [x] 3. バックエンドを付け、PostGIS を有効にし、表をマイグレーションで作る（SQL は `migrations/`）
 - [x] 4. 架空の病院と当直表のデータを作る（`migrations/20261229000003_seed.sql`、病院15か所）
 - [x] 5. 病院を色分けする関数と、全部か無しかで枠を押さえる関数を作る（`migrations/20261229000002_functions.sql`）
-- [ ] 3a. 残り：デプロイ時のセキュリティ lint が未実行（この PC に psql も Docker もないため）。psql 16 以上を入れるか AWS_AMPLIFY_PSQL_BIN を設定して ws amplifygen3 db lint --env preview を実行し、結果を確かめる。production へ公開する前（タスク17）までに必ず行う
+- [x] 3a. セキュリティ lint（2026-12-29、preview）：EDB の PostgreSQL 17.12 の zip（psql の署名は EnterpriseDB Corporation で有効）を C:\Users\funwa\tools\pgsql-17.12 に置き、`AWS_AMPLIFY_PSQL_BIN` と `SSL_CERT_FILE`（Node の公開ルート CA を書き出したもの）を設定して `aws amplifygen3 db lint --env preview` を実行。エラー 0、警告 34。`search_path` の固定（18関数）と外部キーの索引（6件）を migration 0013 で直し、残りは意図どおりの `no_api_grant` 10件だけ
 - [x] 6. 二重割り当てがないことのテストを作り、結果を数字で残す（`db/tests/`、結果は `db/tests/results/concurrency.json`。preview の DB で 50回×20件×3種類。A・B は毎回1件だけ成立、C は「受け入れる」と「医師が抜ける」・時計の変更を同時に実行して0〜1件成立・エラー0。二重割り当て 0件。C で見つかったデッドロックは migration 0006 で修正し、修正後に2回続けて合格）
-- [ ] 6a. 残り：本番公開（タスク17）の前に、並行実行テスト `CLOUD_ENV=preview node db/tests/concurrency.mjs 50 20` を数回（目安5回）続けて回し、毎回合格（A・B は毎回1件だけ成立、C はエラー0、二重割り当て 0件）を確かめる。デッドロックは出たり出なかったりする不具合で、修正前も50回中2回しか出なかったため、1〜2回の合格では足りない。DB の関数を変えたときもやり直す
+- [x] 6a. 本番公開の前に並行実行テストを続けて5回回した（2026-12-29 20:00〜20:35 JST、preview。5回とも合格：各回 2,750 回の呼び出しで A・B・C の失敗 0、C のエラー 0、二重割り当て 0件。DB の関数を変えたときはやり直す）。migration 0013 の後にも5回続けて合格（2026-12-29 20:54〜21:22 JST）
 - [x] 7. 1画面のシミュレータを作る（`aws-amplify` スキルで作る）（preview の URL で画面と `/api/sim` の動作を確認済み。地図は枠だけで、タスク8で入れる）
 - [x] 7a. `/api/sim` の回数制限（タスク14で対応。migration 0012。新しい練習用データは24時間で400件、操作は練習用データごとに1分60回・全体で1時間2000回。IP は使わない。超えたら 429。新規と全体の上限ではデモ表示に切り替え。preview で確認済み）
 - [x] 7b. 古い練習用データの自動削除（タスク12で対応。新しい練習用データを作るときに、24時間使われていないものを消す。migration 0011）
@@ -24,7 +24,7 @@
 - [x] 14. 呼び出し回数の上限と、エラー時の表示を入れる（`/api/sim` の上限は 7a。Bedrock は タスク10。地図は動かせる範囲とズーム 10〜16 に制限。AWS Budgets `er-match-monthly-5usd`：月5ドル、実際の費用と予測が超えたら funwarisay@gmail.com にメール。つながらないときの表示を短い英文に統一。preview で確認済み）
 - [x] 15. 定期的な軽いアクセスを入れる（`/api/keepalive` と `.github/workflows/keepalive.yml`、3日おき。呼ぶと Last used が更新されることを preview で確認済み。GitHub Actions の手動実行 #1 が成功）
 - [ ] 15a. 残り：本番公開（タスク17）の後に、`.github/workflows/keepalive.yml` の `KEEPALIVE_URL` を production の URL に切り替え、手動で1回実行して成功を確かめる
-- [~] 16. README を書く
+- [x] 16. README を書く（目次は Try it / How it works / Features / Architecture / Safety and limits / Tests and evidence / Run it yourself / Keeping it running / Repository layout / Built with the aws-amplify skill / License。画像4枚を GitHub で確認済み。公開 URL は本番公開の後に production に差し替える）
 - [ ] 17. ★ production への公開を確かめてから「はい」を出す
 - [ ] 18. ★ 応募の提出物をそろえる
 

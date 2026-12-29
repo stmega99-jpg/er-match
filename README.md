@@ -85,6 +85,7 @@ The city of "Northbridge" and its hospitals are fictional and sit on a real base
 - **Data access.** Every table has row-level security on and no grants to `anon` or
   `authenticated`. The browser never reads tables directly; the route handlers call the
   database functions as `service_role` on the server.
+- **Security lint.** `aws amplifygen3 db lint` reports no errors. Every function runs with a fixed `search_path` (migration 0013). The only warnings left are `no_api_grant` on the tables, which is intended.
 - **No personal data.** Everything is fictional. The symptom text is sent to Bedrock and is
   never stored or logged. Request limits store only counts; no IP addresses are used.
 - **Map key.** The Location Service API key allows only `geo-maps:*`, only from this site's
@@ -189,7 +190,7 @@ Generated files, if you change positions, travel times or figures:
 |---|---|
 | `.kiro/specs/er-match/` | `requirements.md`, `design.md`, `tasks.md` |
 | `amplify.jsonc` | Amplify Gen 3 app: web build and backend |
-| `migrations/` | The schema and every rule, applied in order by `aws amplifygen3 deploy` (0001-0012) |
+| `migrations/` | The schema and every rule, applied in order by `aws amplifygen3 deploy` (0001-0013) |
 | `app/` | Next.js page and route handlers (`api/sim`, `api/suggest`, `api/keepalive`) |
 | `components/` | Simulator, map, "How it works" |
 | `lib/` | Server client, AI suggestions, sample cases, figures, offline demo |

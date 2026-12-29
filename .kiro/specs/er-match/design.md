@@ -88,6 +88,11 @@ Aurora DSQL は作品に入れない。記事で「広い範囲に広げると�
   - `db/tests/demo-parity.mjs` が同じ手順を DB とブラウザ側で実行して比べる（15項目）。DB の関数を変えたら、デモ側も直してこのテストをやり直す。
 - 審査期間中は週に一度公開 URL を開いて確かめる。止まっていたら `aws amplifygen3 backend resume --app アプリ名` で戻す。
 
+## セキュリティ lint
+
+- `aws amplifygen3 db lint --env <env>` は psql 16 以上が要る。この PC では EDB の PostgreSQL 17.12 の zip を `C:\Users\funwa\tools\pgsql-17.12` に置いて使う。`AWS_AMPLIFY_PSQL_BIN` に `pgsql\bin\psql.exe`、`SSL_CERT_FILE` に公開ルート CA の束（`node -e "...tls.rootCertificates..."` で書き出したもの）を指定する。証明書の確認は切らない。
+- 2026-12-29 の結果：エラー 0。`search_path` の固定と外部キーの索引を migration 0013 で直した。残る `no_api_grant`（10表）は意図どおり（ブラウザは表を読まず、サーバーが service_role で関数を呼ぶ）。
+- public の関数はすべて `search_path = public, extensions, pg_temp` で動く。`create or replace function` はこの設定を消すので、関数を置き換える migration では同じ `set search_path` を書く。
 ## 呼び出し回数の上限
 
 - 無料プランの防火壁には回数で止める規則がないので、上限は DB で数える（migration 0010 と 0012）。IP アドレスは使わない。
