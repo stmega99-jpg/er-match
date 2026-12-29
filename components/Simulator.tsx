@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CLOCK_PRESETS, SPECIALTIES, specialtyLabel } from "@/lib/specialties";
+import HospitalMap from "@/components/HospitalMap";
 
 type Coverage = {
   hospital_id: string;
   name: string;
+  lon: number;
+  lat: number;
   distance_m: number;
   present: string[];
   missing: string[];
@@ -34,6 +37,21 @@ type Incident = { ambulances: number; confirmed: number; unmatched: number; doub
 
 const STORAGE_KEY = "er-match-sim-id";
 const DEFAULT_REQUIRED = ["neurosurgery", "oral_surgery", "plastic_surgery"];
+
+// Browser translators replace text nodes with their own elements, so React keeps
+// updating nodes that are no longer on screen. Two defenses:
+// - <Num>: numbers and times are marked translate="no", so nothing replaces them.
+// - <Live>: text that changes is keyed by its value, so a change mounts a new element.
+function Num({ children }: { children: string | number }) {
+  return <span translate="no">{children}</span>;
+}
+function Live({ text, className }: { text: string; className?: string }) {
+  return (
+    <span key={text} className={className}>
+      {text}
+    </span>
+  );
+}
 
 function clockLabel(iso: string) {
   const d = new Date(iso);
@@ -156,33 +174,39 @@ export default function Simulator() {
           </div>
           <div className="row">
             <div className="muted">Clock (UTC)</div>
-            <strong style={{ fontSize: "1.3rem" }}>{snap ? clockLabel(snap.sim_time) : "--:--"}</strong>
+            <strong style={{ fontSize: "1.3rem" }}><Num>{snap ? clockLabel(snap.sim_time) : "--:--"}</Num></strong>
             {CLOCK_PRESETS.map((p) => (
               <button key={p.label} disabled={!snap || busy} onClick={() => act({ action: "clock", time: p.iso })}>
-                Go to {p.label}
+                Go to <Num>{p.label}</Num>
               </button>
             ))}
           </div>
         </header>
 
-        {error && <div className="error" role="alert">{error}</div>}
-        {message && <div role="status">{message}</div>}
+        {error && <div className="error" role="alert"><Live text={error} /></div>}
+        {message && <div role="status"><Live text={message} /></div>}
 
         <div className="cols">
           <section className="card">
-            <h2>Hospitals ({greens} green of {snap?.coverage.length ?? 0})</h2>
-            <div className="mapbox" style={{ marginBottom: "0.6rem" }}>Map area (added in a later step)</div>
+            <h2>
+              Hospitals: <Num>{greens}</Num> green of <Num>{snap?.coverage.length ?? 0}</Num>
+            </h2>
+            <HospitalMap hospitals={snap?.coverage ?? []} />
             {snap?.coverage.map((h) => (
               <div key={h.hospital_id} className={`hospital ${h.status}`}>
                 <div className="name">
                   <span className={`dot ${h.status}`} />
                   {h.name}
                 </div>
-                <div className="muted">{(h.distance_m / 1000).toFixed(1)} km</div>
+                <div className="muted"><Num>{`${(h.distance_m / 1000).toFixed(1)} km`}</Num></div>
                 <div className="detail">
-                  {h.missing.length === 0
-                    ? "All needed specialties on duty"
-                    : h.missing.map((m) => `${specialtyLabel(m)} not on duty`).join(", ")}
+                  <Live
+                    text={
+                      h.missing.length === 0
+                        ? "All needed specialties on duty"
+                        : h.missing.map((m) => `${specialtyLabel(m)} not on duty`).join(", ")
+                    }
+                  />
                 </div>
                 {h.present.length > 0 && (
                   <div className="detail row">
@@ -242,9 +266,10 @@ export default function Simulator() {
                 <div key={r.request_id} style={{ marginBottom: "0.8rem" }}>
                   <div>
                     <strong>{r.required_specialties.map(specialtyLabel).join(" + ")}</strong>{" "}
-                    <span className={`tag ${r.status === "confirmed" ? "accepted" : r.status === "withdrawn" ? "withdrawn" : ""}`}>
-                      {r.status}
-                    </span>
+                    <Live
+                      className={`tag ${r.status === "confirmed" ? "accepted" : r.status === "withdrawn" ? "withdrawn" : ""}`}
+                      text={r.status}
+                    />
                   </div>
                   {targetsOf(r.request_id).map((t) => (
                     <div className="target" key={t.hospital_id}>
@@ -254,7 +279,7 @@ export default function Simulator() {
                           Accept
                         </button>
                       ) : (
-                        <span className={`tag ${t.status}`}>{t.status}</span>
+                        <Live className={`tag ${t.status}`} text={t.status} />
                       )}
                     </div>
                   ))}
@@ -272,13 +297,13 @@ export default function Simulator() {
               </div>
               {incident && (
                 <p>
-                  {incident.confirmed} matched, {incident.unmatched} without a hospital.
+                  <Num>{incident.confirmed}</Num> matched, <Num>{incident.unmatched}</Num> without a hospital.
                 </p>
               )}
               <div>
                 Double assignments:{" "}
                 <span className={`counter ${snap && snap.double_assignments === 0 ? "ok" : "bad"}`}>
-                  {snap ? snap.double_assignments : "-"}
+                  <Num>{snap ? snap.double_assignments : "-"}</Num>
                 </span>
               </div>
             </section>

@@ -1,0 +1,107 @@
+"use client";
+
+import "maplibre-gl/dist/maplibre-gl.css";
+import { useEffect, useRef, useState } from "react";
+import type { Map as MlMap, Marker } from "maplibre-gl";
+import { specialtyLabel } from "@/lib/specialties";
+
+export type MapHospital = {
+  hospital_id: string;
+  name: string;
+  lon: number;
+  lat: number;
+  missing: string[];
+  status: "green" | "yellow";
+};
+
+// Public values: the key only allows map display (geo-maps:*) from this site's domains.
+const API_KEY = process.env.NEXT_PUBLIC_LOCATION_API_KEY;
+const REGION = process.env.NEXT_PUBLIC_LOCATION_REGION ?? "us-east-1";
+const COLORS = { green: "#1f9d55", yellow: "#d69e2e" };
+
+export default function HospitalMap({ hospitals }: { hospitals: MapHospital[] }) {
+  const box = useRef<HTMLDivElement>(null);
+  const map = useRef<MlMap | null>(null);
+  const markers = useRef<Marker[]>([]);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (!API_KEY || !box.current) return;
+    let cancelled = false;
+    (async () => {
+      const maplibre = (await import("maplibre-gl")).default;
+      if (cancelled || !box.current) return;
+      const m = new maplibre.Map({
+        container: box.current,
+        style: `https://maps.geo.${REGION}.amazonaws.com/v2/styles/Standard/descriptor?key=${API_KEY}`,
+        // Frames every fictional hospital (they spread about 14 km north to south).
+        center: [-122.343, 47.61],
+        zoom: 11,
+        attributionControl: { compact: true },
+      });
+      m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");
+      m.on("load", () => setReady(true));
+      m.on("error", (e) => {
+        // A style or tile failure (bad key, referrer not allowed) leaves the list usable.
+        if (!m.isStyleLoaded()) setFailed(true);
+        console.warn("map error:", e.error?.message);
+      });
+      map.current = m;
+    })();
+    return () => {
+      cancelled = true;
+      map.current?.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready) return;
+    let cancelled = false;
+    (async () => {
+      const maplibre = (await import("maplibre-gl")).default;
+      if (cancelled) return;
+      markers.current.forEach((mk) => mk.remove());
+      markers.current = hospitals.map((h) => {
+        const el = document.createElement("div");
+        el.className = `map-pin ${h.status}`;
+        el.title = h.name;
+        el.style.background = COLORS[h.status];
+        const text =
+          h.missing.length === 0
+            ? "All needed specialties on duty"
+            : h.missing.map((s) => `${specialtyLabel(s)} not on duty`).join(", ");
+        const popup = new maplibre.Popup({ offset: 12, closeButton: false });
+        const body = document.createElement("div");
+        const title = document.createElement("strong");
+        title.textContent = h.name;
+        const line = document.createElement("div");
+        line.textContent = text;
+        body.append(title, line);
+        popup.setDOMContent(body);
+        return new maplibre.Marker({ element: el }).setLngLat([h.lon, h.lat]).setPopup(popup).addTo(m);
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [hospitals, ready]);
+
+  if (!API_KEY || failed) {
+    return (
+      <div className="mapbox">
+        Map unavailable right now. The hospital list below shows the same colors.
+      </div>
+    );
+  }
+  return (
+    <div
+      ref={box}
+      className="map"
+      role="region"
+      aria-label="Map of fictional hospitals. Green: every needed specialty on duty. Yellow: some missing."
+    />
+  );
+}
