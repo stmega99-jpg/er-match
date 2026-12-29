@@ -19,8 +19,8 @@ In 30 seconds:
 2. Press **Accident: 10 ambulances at once**. Each ambulance gets the fastest green hospital
    that still has the doctors. Six are matched, four find no hospital, and
    **Double assignments: 0**.
-3. Press **Go to 23:00**. The night roster applies and every hospital turns yellow.
-4. Press **Reset** to start over from 14:00.
+3. Press **Reset** (six hospitals are green again), then **Go to 23:00**. The night roster
+   applies and every hospital turns yellow. The clock only moves forward; Reset starts over from 14:00.
 
 Open **[`?demo=1`](https://er-match.amplify.app/?demo=1)** to see the offline demo,
 which the page also switches to by itself when the server is not available.
