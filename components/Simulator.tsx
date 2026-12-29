@@ -61,6 +61,7 @@ function missingText(missing: string[] | null | undefined) {
 }
 
 const STORAGE_KEY = "er-match-sim-id";
+const EXPIRED_TEXT = "Your practice data expired. A new one was created.";
 const DEFAULT_REQUIRED = ["neurosurgery", "oral_surgery", "plastic_surgery"];
 
 // Browser translators replace text nodes with their own elements, so React keeps
@@ -105,8 +106,21 @@ export default function Simulator() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ required, ...body }),
         });
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "Request failed");
+        let json = await res.json();
+        if (res.status === 410) {
+          // The practice set was removed after 24 hours unused: start a new one.
+          const fresh = await fetch("/api/sim", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "init", required }),
+          });
+          json = await fresh.json();
+          if (!fresh.ok) throw new Error(json.error ?? "Request failed");
+          setIncident(null);
+          setMessage(EXPIRED_TEXT);
+        } else if (!res.ok) {
+          throw new Error(json.error ?? "Request failed");
+        }
         setSnap(json as Snapshot);
         localStorage.setItem(STORAGE_KEY, json.sim_id);
         return json as Snapshot;
@@ -132,6 +146,8 @@ export default function Simulator() {
         const json = await res.json();
         if (!res.ok) throw new Error(json.error ?? "Request failed");
         if (cancelled) return;
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored && stored !== json.sim_id) setMessage(EXPIRED_TEXT);
         setSnap(json as Snapshot);
         localStorage.setItem(STORAGE_KEY, json.sim_id);
       } catch (e) {
@@ -167,6 +183,11 @@ export default function Simulator() {
         body: JSON.stringify({ sim_id: snap.sim_id, text: symptom }),
       });
       const json = await res.json();
+      if (res.status === 410) {
+        setBusy(false);
+        await call({ action: "state", sim_id: snap.sim_id });
+        return;
+      }
       if (!res.ok) throw new Error(json.error ?? "Request failed");
       const codes = (json.specialties as string[]).slice(0, 5);
       setRequired(codes);

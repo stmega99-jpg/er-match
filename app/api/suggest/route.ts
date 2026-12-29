@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   }
   const c = claim.data as { allowed: boolean; reason?: string; sim_calls_today?: number; sim_limit?: number };
   if (c.reason === "unknown_simulation") {
-    return Response.json({ error: "simulation not found" }, { status: 400 });
+    return Response.json({ error: "Your practice data expired. A new one was created.", expired: true }, { status: 410 });
   }
 
   if (!c.allowed) {

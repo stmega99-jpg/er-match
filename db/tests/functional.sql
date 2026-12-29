@@ -212,6 +212,32 @@ begin
     if sqlerrm <> 'rollback_ai_limit_test' then raise; end if;
   end;
 
+  -- Automatic cleanup on create (0011): a set unused for 24 hours is removed when a new
+  -- set is created; a recently used set stays. touch_simulation marks a set as used.
+  declare
+    v_old uuid := public.create_simulation();
+    v_new uuid;
+  begin
+    update public.simulations set last_used_at = now() - interval '25 hours' where sim_id = v_old;
+    update public.simulations set last_used_at = now() - interval '23 hours' where sim_id = v_sim;
+    if not public.touch_simulation(v_sim) then raise exception 'touch_simulation should find the set'; end if;
+    if (select last_used_at from public.simulations where sim_id = v_sim) < now() - interval '1 minute' then
+      raise exception 'touch_simulation should update last_used_at';
+    end if;
+    v_new := public.create_simulation();
+    if exists (select 1 from public.simulations where sim_id = v_old) then
+      raise exception 'a set unused for 25 hours should be removed on create';
+    end if;
+    if exists (select 1 from public.hospitals where sim_id = v_old) then
+      raise exception 'removing a set must remove its hospitals too';
+    end if;
+    if not exists (select 1 from public.simulations where sim_id = v_sim) then
+      raise exception 'a recently used set must stay';
+    end if;
+    if public.touch_simulation(v_old) then raise exception 'touch_simulation should report a removed set'; end if;
+    delete from public.simulations where sim_id = v_new;
+  end;
+
   -- Cleanup of old simulations.
   update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
   if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;

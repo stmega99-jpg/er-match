@@ -7,6 +7,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CONDITIONS = ["all_required", "at_least_2"];
 
 class BadRequest extends Error {}
+// The viewer's practice set was removed (unused for 24 hours, migration 0011).
+class Expired extends Error {}
+const EXPIRED_TEXT = "Your practice data expired. A new one was created.";
 
 function uuid(v: unknown, name: string): string {
   if (typeof v !== "string" || !UUID.test(v)) throw new BadRequest(`${name} must be a UUID`);
@@ -86,7 +89,9 @@ export async function POST(request: Request) {
     if (action === "init") {
       // Reuse the viewer's simulation when it still exists; otherwise make a new one.
       if (typeof body.sim_id === "string" && UUID.test(body.sim_id)) {
-        const s = await state(body.sim_id, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"]));
+        // Mark it as used, so a set that is only being looked at is not removed.
+        const alive = check(await db.rpc("touch_simulation", { p_sim: body.sim_id })) as unknown as boolean;
+        const s = alive ? await state(body.sim_id, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"])) : null;
         if (s) return Response.json(s);
       }
       const sim = check(await db.rpc("create_simulation", {})) as unknown as string;
@@ -129,7 +134,7 @@ export async function POST(request: Request) {
         const now = check(await db.from("simulations").select("sim_time").eq("sim_id", sim).maybeSingle()) as
           | { sim_time: string }
           | null;
-        if (!now) throw new BadRequest("simulation not found");
+        if (!now) throw new Expired();
         if (new Date(preset.iso) < new Date(now.sim_time)) {
           throw new BadRequest("The clock only moves forward. Press Reset to start over from 14:00.");
         }
@@ -150,10 +155,14 @@ export async function POST(request: Request) {
     }
 
     const s = await state(sim, required);
-    if (!s) throw new BadRequest("simulation not found");
+    if (!s) throw new Expired();
     return Response.json({ ...s, result });
   } catch (e) {
     if (e instanceof BadRequest) return Response.json({ error: e.message }, { status: 400 });
+    // A database function raises "unknown simulation" for a set that no longer exists.
+    if (e instanceof Expired || (e instanceof Error && e.message.includes("unknown simulation"))) {
+      return Response.json({ error: EXPIRED_TEXT, expired: true }, { status: 410 });
+    }
     console.error("api/sim failed:", e instanceof Error ? e.message : e);
     return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }
