@@ -9,6 +9,8 @@
 //   at once. The hospital has one doctor per specialty, so exactly 1 may succeed.
 // Scenario B, "one request, many hospitals": one request, `parallel` simultaneous
 //   Accept calls from different hospitals (cycled over the targets). Exactly 1 may succeed.
+// Scenario C, "accept vs. re-check": Accept calls race with doctor_leaves and set_sim_time.
+//   At most 1 may succeed and no call may error (no deadlock).
 // After every round the script checks that no doctor slot appears twice in
 // assignments. Writes db/tests/results/concurrency.json. Exit code 1 on any failure.
 import pg from 'pg';
@@ -39,6 +41,7 @@ const sim = (await one('select public.create_simulation() as s')).s;
 const scenarios = {
   A: { rounds: 0, accepted_per_round_min: Infinity, accepted_per_round_max: 0, total_calls: 0, failures: 0 },
   B: { rounds: 0, accepted_per_round_min: Infinity, accepted_per_round_max: 0, total_calls: 0, failures: 0 },
+  C: { rounds: 0, accepted_per_round_min: Infinity, accepted_per_round_max: 0, total_calls: 0, failures: 0, errors: 0 },
 };
 let doubleAssignments = 0;
 
@@ -49,7 +52,8 @@ async function record(name, results, expectedAccepted) {
   s.total_calls += results.length;
   s.accepted_per_round_min = Math.min(s.accepted_per_round_min, accepted);
   s.accepted_per_round_max = Math.max(s.accepted_per_round_max, accepted);
-  if (accepted !== expectedAccepted) {
+  const ok = Array.isArray(expectedAccepted) ? expectedAccepted.includes(accepted) : accepted === expectedAccepted;
+  if (!ok) {
     s.failures++;
     console.error(`FAIL scenario ${name} round ${s.rounds}:`, tally(results));
   }
@@ -80,12 +84,29 @@ try {
       .map((r) => r.hospital_id);
     const calls = Array.from({ length: PARALLEL }, (_, i) => accept(sim, req, hospitals[i % hospitals.length]));
     await record('B', await Promise.all(calls), 1);
+
+    // Scenario C: Accept calls race with "doctor leaves" and a clock move, which re-check
+    // the waiting hospitals. At most 1 accept may win (0 if the re-check gets there first),
+    // no call may fail (e.g. a deadlock), and no slot may be booked twice.
+    await pool.query('select public.reset_simulation($1)', [sim]);
+    const reqC = await send(sim);
+    const hospC = (await q('select hospital_id from request_targets where request_id=$1 order by hospital_id', [reqC]))
+      .map((r) => r.hospital_id);
+    const mixed = Array.from({ length: PARALLEL }, (_, i) => {
+      const h = hospC[i % hospC.length];
+      if (i % 5 === 1) return q('select public.doctor_leaves($1,$2,$3)', [sim, h, TRIO[i % 3]]).then(() => 'leave');
+      if (i === PARALLEL - 1) return q("select public.set_sim_time($1, '2027-01-11T23:00:00Z')", [sim]).then(() => 'clock');
+      return accept(sim, reqC, h);
+    }).map((p) => p.catch((e) => { scenarios.C.errors++; console.error('ERROR scenario C:', e.message); return 'error'; }));
+    const resC = (await Promise.all(mixed)).filter((r) => r !== 'leave' && r !== 'clock');
+    await record('C', resC, [0, 1]);
+    if (resC.includes('error')) scenarios.C.failures++;
   }
 } finally {
   await pool.query('delete from public.simulations where sim_id=$1', [sim]);
 }
 
-const failures = scenarios.A.failures + scenarios.B.failures;
+const failures = scenarios.A.failures + scenarios.B.failures + scenarios.C.failures;
 const result = {
   rounds: ROUNDS, parallel_calls_per_round: PARALLEL,
   scenarios, double_assignments: doubleAssignments, passed: failures === 0 && doubleAssignments === 0,

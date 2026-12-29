@@ -33,9 +33,9 @@ async function state(sim: string, required: string[]) {
     }),
     db.from("hospitals").select("hospital_id,name").eq("sim_id", sim),
     db.from("requests")
-      .select("request_id,required_specialties,condition,status,confirmed_hospital_id,created_at")
-      .eq("sim_id", sim).order("created_at", { ascending: false }).limit(10),
-    db.from("request_targets").select("request_id,hospital_id,status").eq("sim_id", sim).limit(1000),
+      .select("request_id,request_no,required_specialties,condition,status,confirmed_hospital_id,created_at")
+      .eq("sim_id", sim).order("request_no", { ascending: false }).limit(10),
+    db.from("request_targets").select("request_id,hospital_id,status,missing").eq("sim_id", sim).limit(1000),
     db.rpc("double_assignment_count", { p_sim: sim }),
   ]);
   const simData = check(simRow);

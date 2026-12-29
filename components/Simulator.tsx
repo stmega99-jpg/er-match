@@ -16,13 +16,14 @@ type Coverage = {
 };
 type RequestRow = {
   request_id: string;
+  request_no: number;
   required_specialties: string[];
   condition: "all_required" | "at_least_2";
   status: "sending" | "confirmed" | "withdrawn";
   confirmed_hospital_id: string | null;
   created_at: string;
 };
-type Target = { request_id: string; hospital_id: string; status: string };
+type Target = { request_id: string; hospital_id: string; status: string; missing: string[] | null };
 type Snapshot = {
   sim_id: string;
   origin: { lon: number; lat: number; radius_m: number };
@@ -34,7 +35,19 @@ type Snapshot = {
   double_assignments: number;
   result?: Record<string, unknown> | number | null;
 };
-type Incident = { ambulances: number; confirmed: number; unmatched: number; double_assignments: number };
+type IncidentStep = { step: number; request_id: string; result: string; hospital_id: string | null };
+type Incident = {
+  ambulances: number;
+  confirmed: number;
+  unmatched: number;
+  double_assignments: number;
+  steps: IncidentStep[];
+};
+
+function missingText(missing: string[] | null | undefined) {
+  const m = missing ?? [];
+  return m.length === 0 ? "" : m.map((s) => `${specialtyLabel(s)} not on duty`).join(", ");
+}
 
 const STORAGE_KEY = "er-match-sim-id";
 const DEFAULT_REQUIRED = ["neurosurgery", "oral_surgery", "plastic_surgery"];
@@ -129,14 +142,36 @@ export default function Simulator() {
     if (snap) void call({ action: "state", sim_id: snap.sim_id, required: next });
   };
   const names = new Map(snap?.hospitals.map((h) => [h.hospital_id, h.name]));
+  const numberOf = new Map(snap?.requests.map((r) => [r.request_id, r.request_no]));
   const targetsOf = (id: string) => (snap?.targets ?? []).filter((t) => t.request_id === id);
   const greens = snap?.coverage.filter((c) => c.status === "green").length ?? 0;
 
   const send = async () => {
     setMessage(null);
     const s = await act({ action: "send", condition });
-    const r = s?.result as { target_count?: number } | undefined;
-    if (r) setMessage(`Request sent to ${r.target_count ?? 0} hospital(s).`);
+    const r = s?.result as { target_count?: number; request_no?: number } | undefined;
+    if (r) setMessage(`Ambulance #${r.request_no ?? "?"}: request sent to ${r.target_count ?? 0} hospital(s).`);
+  };
+
+  // Moving the clock or a doctor leaving re-checks every waiting hospital in the database.
+  const pendingCount = (s: Snapshot | null) => (s?.targets ?? []).filter((t) => t.status === "pending").length;
+  const afterRecheck = (before: number, s: Snapshot | null, what: string) => {
+    if (!s) return;
+    const lost = before - pendingCount(s);
+    setMessage(
+      lost > 0
+        ? `${what} ${lost} waiting hospital(s) can no longer accept and are marked unavailable.`
+        : `${what} No waiting hospital was affected.`,
+    );
+  };
+  const moveClock = async (iso: string, label: string) => {
+    const before = pendingCount(snap);
+    afterRecheck(before, await act({ action: "clock", time: iso }), `Clock moved to ${label}.`);
+  };
+  const doctorLeaves = async (hospital_id: string, specialty: string) => {
+    const before = pendingCount(snap);
+    const who = names.get(hospital_id) ?? "Hospital";
+    afterRecheck(before, await act({ action: "leave", hospital_id, specialty }), `${specialtyLabel(specialty)} doctor left ${who}.`);
   };
 
   const accept = async (request_id: string, hospital_id: string) => {
@@ -145,7 +180,7 @@ export default function Simulator() {
     const who = names.get(hospital_id) ?? "Hospital";
     if (r?.result === "accepted") setMessage(`${who} accepted. All needed doctor slots are booked together.`);
     else if (r?.result === "unavailable")
-      setMessage(`${who} cannot accept: ${(r.missing ?? []).map(specialtyLabel).join(", ")} not on duty. Nothing was booked.`);
+      setMessage(`${who} cannot accept: ${missingText(r.missing)}. Nothing was booked.`);
     else if (r?.result === "already_decided") setMessage("Already decided. Another hospital accepted first.");
     else if (r?.result) setMessage(`Result: ${r.result}`);
   };
@@ -177,7 +212,7 @@ export default function Simulator() {
             <div className="muted">Clock (UTC)</div>
             <strong style={{ fontSize: "1.3rem" }}><Num>{snap ? clockLabel(snap.sim_time) : "--:--"}</Num></strong>
             {CLOCK_PRESETS.map((p) => (
-              <button key={p.label} disabled={!snap || busy} onClick={() => act({ action: "clock", time: p.iso })}>
+              <button key={p.label} disabled={!snap || busy} onClick={() => moveClock(p.iso, p.label)}>
                 Go to <Num>{p.label}</Num>
               </button>
             ))}
@@ -223,7 +258,7 @@ export default function Simulator() {
                     <button
                       className="small"
                       disabled={busy}
-                      onClick={() => act({ action: "leave", hospital_id: h.hospital_id, specialty: leaving[h.hospital_id] ?? h.present[0] })}
+                      onClick={() => doctorLeaves(h.hospital_id, leaving[h.hospital_id] ?? h.present[0])}
                     >
                       Doctor leaves
                     </button>
@@ -263,31 +298,60 @@ export default function Simulator() {
             <section className="card">
               <h2>Hospital responses</h2>
               {snap?.requests.length === 0 && <div className="muted">No requests yet.</div>}
-              {snap?.requests.slice(0, 3).map((r) => (
-                <div key={r.request_id} style={{ marginBottom: "0.8rem" }}>
-                  <div>
-                    <strong>{r.required_specialties.map(specialtyLabel).join(" + ")}</strong>{" "}
-                    <Live
-                      className={`tag ${r.status === "confirmed" ? "accepted" : r.status === "withdrawn" ? "withdrawn" : ""}`}
-                      text={r.status}
-                    />
-                  </div>
-                  {targetsOf(r.request_id).map((t) => (
-                    <div className="target" key={t.hospital_id}>
-                      <span>{names.get(t.hospital_id) ?? t.hospital_id}</span>
-                      {t.status === "pending" ? (
-                        <button className="small" disabled={busy} onClick={() => accept(r.request_id, t.hospital_id)}>
-                          Accept
-                        </button>
-                      ) : (
-                        <Live className={`tag ${t.status}`} text={t.status} />
-                      )}
+              {(snap?.requests ?? []).map((r) => {
+                const targets = targetsOf(r.request_id);
+                const waiting = targets.filter((t) => t.status === "pending").length;
+                const summary =
+                  r.status === "confirmed"
+                    ? `Accepted by ${names.get(r.confirmed_hospital_id ?? "") ?? "a hospital"}`
+                    : r.status === "withdrawn"
+                      ? "No hospital could accept"
+                      : waiting === 0
+                        ? "No hospital can accept now"
+                        : `Waiting for ${waiting} hospital(s)`;
+                return (
+                  <div key={r.request_id} className="request">
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <strong>
+                        Ambulance #<Num>{r.request_no}</Num>
+                      </strong>
+                      <Live
+                        className={`tag ${r.status === "confirmed" ? "accepted" : r.status === "withdrawn" ? "withdrawn" : ""}`}
+                        text={r.status}
+                      />
                     </div>
-                  ))}
-                </div>
-              ))}
+                    <div className="muted">
+                      {r.required_specialties.map(specialtyLabel).join(" + ")}
+                      {r.condition === "at_least_2" ? " (2 or more)" : " (all)"}
+                    </div>
+                    <div>
+                      <Live text={summary} />
+                    </div>
+                    {r.status === "sending" &&
+                      targets.map((t) => (
+                        <div className="target" key={t.hospital_id}>
+                          <span>
+                            {names.get(t.hospital_id) ?? t.hospital_id}
+                            {t.status === "unavailable" && t.missing && t.missing.length > 0 && (
+                              <span className="muted">
+                                {" "}
+                                <Live text={`(${missingText(t.missing)})`} />
+                              </span>
+                            )}
+                          </span>
+                          {t.status === "pending" ? (
+                            <button className="small" disabled={busy} onClick={() => accept(r.request_id, t.hospital_id)}>
+                              Accept
+                            </button>
+                          ) : (
+                            <Live className={`tag ${t.status}`} text={t.status} />
+                          )}
+                        </div>
+                      ))}
+                  </div>
+                );
+              })}
             </section>
-
             <section className="card">
               <h2>Accident and reset</h2>
               <div className="row">
@@ -297,9 +361,25 @@ export default function Simulator() {
                 <button disabled={!snap || busy} onClick={reset}>Reset</button>
               </div>
               {incident && (
-                <p>
-                  <Num>{incident.confirmed}</Num> matched, <Num>{incident.unmatched}</Num> without a hospital.
-                </p>
+                <>
+                  <p>
+                    <Num>{incident.confirmed}</Num> matched, <Num>{incident.unmatched}</Num> without a hospital.
+                  </p>
+                  <ol className="incident-steps">
+                    {incident.steps.map((st) => (
+                      <li key={st.request_id}>
+                        Ambulance #<Num>{numberOf.get(st.request_id) ?? st.step}</Num>:{" "}
+                        <Live
+                          text={
+                            st.result === "accepted"
+                              ? (names.get(st.hospital_id ?? "") ?? "accepted")
+                              : "no hospital"
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ol>
+                </>
               )}
               <div>
                 Double assignments:{" "}

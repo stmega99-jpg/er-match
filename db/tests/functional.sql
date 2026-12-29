@@ -86,6 +86,68 @@ begin
     raise exception 'unexpected incident result: %', v_res;
   end if;
 
+  -- Request numbers: 1, 2 ... per practice set, back to 1 after reset.
+  perform public.reset_simulation(v_sim);
+  v_res := public.send_request(v_sim, v_trio, 'all_required', c_lon, c_lat);
+  if (v_res->>'request_no')::int <> 1 then raise exception 'first request should be #1: %', v_res; end if;
+  v_req := (v_res->>'request_id')::uuid;
+  v_res := public.send_request(v_sim, v_trio, 'all_required', c_lon, c_lat);
+  if (v_res->>'request_no')::int <> 2 then raise exception 'second request should be #2: %', v_res; end if;
+
+  -- Clock to 23:00 with a request still sending: every target is re-checked and
+  -- becomes 'unavailable' with the missing specialties as the reason.
+  perform public.set_sim_time(v_sim, timestamptz '2027-01-11 23:00:00+00');
+  select count(*) into v_n from public.request_targets t
+   where t.request_id = v_req and t.status = 'pending';
+  if v_n <> 0 then raise exception 'at 23:00 no target should stay pending, got %', v_n; end if;
+  select count(*) into v_n from public.request_targets t
+   where t.request_id = v_req and t.status = 'unavailable' and cardinality(t.missing) > 0;
+  if v_n <> 6 then raise exception 'expected 6 unavailable targets with a reason, got %', v_n; end if;
+  select h.hospital_id into v_h1 from public.hospitals h where h.sim_id = v_sim and h.name = 'Northbridge General Hospital';
+  v_res := public.accept_request(v_sim, v_req, v_h1);
+  if v_res->>'result' <> 'unavailable' or jsonb_array_length(v_res->'missing') < 1 then
+    raise exception 'accept at 23:00 should be unavailable with a reason: %', v_res;
+  end if;
+  select count(*) into v_n from public.doctor_shifts d where d.sim_id = v_sim and d.status = 'reserved';
+  if v_n <> 0 then raise exception 'nothing may be booked at 23:00, got % slots', v_n; end if;
+  -- Moving the clock back does not reopen a target.
+  perform public.set_sim_time(v_sim, timestamptz '2027-01-11 14:00:00+00');
+  select count(*) into v_n from public.request_targets t where t.request_id = v_req and t.status = 'pending';
+  if v_n <> 0 then raise exception 'targets must not reopen when the clock goes back'; end if;
+
+  -- A doctor leaves: only that hospital's target becomes 'unavailable', with the reason.
+  perform public.reset_simulation(v_sim);
+  select h.hospital_id into v_h5 from public.hospitals h where h.sim_id = v_sim and h.name = 'Alder Point Clinic Hospital';
+  select h.hospital_id into v_h1 from public.hospitals h where h.sim_id = v_sim and h.name = 'Northbridge General Hospital';
+  v_res := public.send_request(v_sim, v_trio, 'all_required', c_lon, c_lat);
+  if (v_res->>'request_no')::int <> 1 then raise exception 'reset should restart numbers at 1: %', v_res; end if;
+  v_req := (v_res->>'request_id')::uuid;
+  perform public.doctor_leaves(v_sim, v_h5, 'plastic_surgery');
+  if not exists (select 1 from public.request_targets t
+                 where t.request_id = v_req and t.hospital_id = v_h5
+                   and t.status = 'unavailable' and t.missing = array['plastic_surgery']) then
+    raise exception 'hospital 5 should be unavailable, missing plastic_surgery';
+  end if;
+  select count(*) into v_n from public.request_targets t where t.request_id = v_req and t.status = 'pending';
+  if v_n <> 5 then raise exception 'the other 5 targets should stay pending, got %', v_n; end if;
+
+  -- "At least 2": losing 1 of 3 keeps the hospital in; losing 2 of 3 takes it out.
+  perform public.reset_simulation(v_sim);
+  select h.hospital_id into v_h1 from public.hospitals h where h.sim_id = v_sim and h.name = 'Northbridge General Hospital';
+  v_res := public.send_request(v_sim, v_trio, 'at_least_2', c_lon, c_lat);
+  v_req := (v_res->>'request_id')::uuid;
+  perform public.doctor_leaves(v_sim, v_h1, 'plastic_surgery');
+  if not exists (select 1 from public.request_targets t
+                 where t.request_id = v_req and t.hospital_id = v_h1 and t.status = 'pending') then
+    raise exception 'at_least_2: hospital 1 with 2 of 3 should stay pending';
+  end if;
+  perform public.doctor_leaves(v_sim, v_h1, 'oral_surgery');
+  if not exists (select 1 from public.request_targets t
+                 where t.request_id = v_req and t.hospital_id = v_h1 and t.status = 'unavailable'
+                   and t.missing = array['oral_surgery', 'plastic_surgery']) then
+    raise exception 'at_least_2: hospital 1 with 1 of 3 should be unavailable';
+  end if;
+
   -- Cleanup of old simulations.
   update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
   if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;
