@@ -1,7 +1,7 @@
 # Keeps the Amplify backend counted as used (the free plan pauses a backend unused for
 # 7 days) and removes old practice sets. Runs every 3 days and on demand.
 # A run fails when the site does not answer 200, and GitHub emails the failure.
-# KEEPALIVE_URL: preview until the production release (tasks.md 17), then production.
+# KEEPALIVE_URL: production (since 2026-12-29). Any branch being used keeps the whole backend running.
 name: keepalive
 
 on:
@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      KEEPALIVE_URL: https://preview-i4gu--er-match.amplify.app/api/keepalive
+      KEEPALIVE_URL: https://er-match.amplify.app/api/keepalive
     steps:
       - name: Call the keepalive endpoint
         run: |

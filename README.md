@@ -10,9 +10,7 @@ AWS Amplify Gen 3.
 
 ## Try it
 
-**<https://preview-i4gu--er-match.amplify.app>** (no sign-in)
-
-<!-- After the production release (tasks.md 17), replace this URL with the production URL. -->
+**<https://er-match.amplify.app>** (no sign-in)
 
 In 30 seconds:
 
@@ -24,7 +22,7 @@ In 30 seconds:
 3. Press **Go to 23:00**. The night roster applies and every hospital turns yellow.
 4. Press **Reset** to start over from 14:00.
 
-Open **[`?demo=1`](https://preview-i4gu--er-match.amplify.app/?demo=1)** to see the offline demo,
+Open **[`?demo=1`](https://er-match.amplify.app/?demo=1)** to see the offline demo,
 which the page also switches to by itself when the server is not available.
 
 ![The simulator: map with green and yellow hospitals and the ambulance](docs/screenshot-map.png)
@@ -110,7 +108,7 @@ The city of "Northbridge" and its hospitals are fictional and sit on a real base
 
 ## Tests and evidence
 
-All tests run against the deployed preview backend. They need AWS credentials for the account
+All tests run against the deployed preview backend (`--env production` targets production). They need AWS credentials for the account
 (`aws login`) and Node.js; no `psql` or Docker. `scripts/cloud-sql.mjs` gets a short-lived
 database token with `aws amplifygen3 db token` and never prints it.
 
