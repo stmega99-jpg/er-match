@@ -110,10 +110,22 @@ begin
   end if;
   select count(*) into v_n from public.doctor_shifts d where d.sim_id = v_sim and d.status = 'reserved';
   if v_n <> 0 then raise exception 'nothing may be booked at 23:00, got % slots', v_n; end if;
-  -- Moving the clock back does not reopen a target.
-  perform public.set_sim_time(v_sim, timestamptz '2027-01-11 14:00:00+00');
+  -- The clock only moves forward: going back to 14:00 is refused and changes nothing.
+  begin
+    perform public.set_sim_time(v_sim, timestamptz '2027-01-11 14:00:00+00');
+    v_n := -1;
+  exception when others then
+    if sqlerrm not like 'clock can only move forward%' then raise; end if;
+    v_n := 0;
+  end;
+  if v_n <> 0 then raise exception 'moving the clock back must be refused'; end if;
+  if public.sim_now(v_sim) <> timestamptz '2027-01-11 23:00:00+00' then
+    raise exception 'a refused clock move must not change the clock';
+  end if;
+  -- The same time again is allowed.
+  perform public.set_sim_time(v_sim, timestamptz '2027-01-11 23:00:00+00');
   select count(*) into v_n from public.request_targets t where t.request_id = v_req and t.status = 'pending';
-  if v_n <> 0 then raise exception 'targets must not reopen when the clock goes back'; end if;
+  if v_n <> 0 then raise exception 'targets must stay unavailable'; end if;
 
   -- A doctor leaves: only that hospital's target becomes 'unavailable', with the reason.
   perform public.reset_simulation(v_sim);

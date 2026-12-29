@@ -193,7 +193,7 @@ export default function Simulator() {
 
   const reset = async () => {
     setIncident(null);
-    setMessage("Reset to the starting state.");
+    setMessage("Reset: the clock is back to 14:00 and every request was cleared.");
     await act({ action: "reset" });
   };
 
@@ -212,12 +212,20 @@ export default function Simulator() {
             <div className="muted">Clock (UTC)</div>
             <strong style={{ fontSize: "1.3rem" }}><Num>{snap ? clockLabel(snap.sim_time) : "--:--"}</Num></strong>
             {CLOCK_PRESETS.map((p) => (
-              <button key={p.label} disabled={!snap || busy} onClick={() => moveClock(p.iso, p.label)}>
+              <button
+                key={p.label}
+                disabled={!snap || busy || new Date(p.iso) <= new Date(snap.sim_time)}
+                title={snap && new Date(p.iso) < new Date(snap.sim_time) ? "The clock only moves forward. Press Reset to go back to 14:00." : undefined}
+                onClick={() => moveClock(p.iso, p.label)}
+              >
                 Go to <Num>{p.label}</Num>
               </button>
             ))}
           </div>
         </header>
+        <div className="muted" style={{ marginTop: "-0.6rem" }}>
+          The clock only moves forward. To go back to daytime, press Reset (it starts every request over).
+        </div>
 
         {error && <div className="error" role="alert"><Live text={error} /></div>}
         {message && <div role="status"><Live text={message} /></div>}

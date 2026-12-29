@@ -101,6 +101,14 @@ export async function POST(request: Request) {
       case "clock": {
         const preset = CLOCK_PRESETS.find((p) => p.iso === body.time);
         if (!preset) throw new BadRequest("unknown clock time");
+        // The clock only moves forward (set_sim_time refuses too). Reset goes back to 14:00.
+        const now = check(await db.from("simulations").select("sim_time").eq("sim_id", sim).maybeSingle()) as
+          | { sim_time: string }
+          | null;
+        if (!now) throw new BadRequest("simulation not found");
+        if (new Date(preset.iso) < new Date(now.sim_time)) {
+          throw new BadRequest("The clock only moves forward. Press Reset to start over from 14:00.");
+        }
         check(await db.rpc("set_sim_time", { p_sim: sim, p_time: preset.iso }));
         break;
       }
