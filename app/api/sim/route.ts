@@ -24,9 +24,30 @@ function check<T>(res: { data: T | null; error: { message: string } | null }): T
   return res.data as T;
 }
 
+type Coverage = { name: string; status: string; distance_m: number } & Record<string, unknown>;
+type Travel = { hospital_name: string; duration_s: number; distance_m: number; computed_at: string };
+
+// Adds the precomputed travel time to each hospital. Order: green hospitals first,
+// fastest arrival first; then yellow ones, also fastest first. A hospital without a
+// travel time (should not happen) goes last in its group, by straight-line distance.
+function withTravelTimes(coverage: Coverage[], travel: Travel[]) {
+  const byName = new Map(travel.map((t) => [t.hospital_name, t]));
+  const rows = coverage.map((c) => {
+    const t = byName.get(c.name);
+    return { ...c, travel_s: t?.duration_s ?? null, road_m: t?.distance_m ?? null };
+  });
+  const rank = (s: string) => (s === "green" ? 0 : 1);
+  return rows.sort(
+    (a, b) =>
+      rank(a.status) - rank(b.status) ||
+      (a.travel_s ?? Infinity) - (b.travel_s ?? Infinity) ||
+      a.distance_m - b.distance_m,
+  );
+}
+
 async function state(sim: string, required: string[]) {
   const db = backend();
-  const [simRow, coverage, hospitals, requests, targets, doubles] = await Promise.all([
+  const [simRow, coverage, hospitals, requests, targets, doubles, travel] = await Promise.all([
     db.from("simulations").select("sim_time").eq("sim_id", sim).maybeSingle(),
     db.rpc("hospital_coverage", {
       p_sim: sim, p_required: required, p_lon: CITY.lon, p_lat: CITY.lat, p_radius_m: CITY.radiusM,
@@ -37,6 +58,8 @@ async function state(sim: string, required: string[]) {
       .eq("sim_id", sim).order("request_no", { ascending: false }).limit(10),
     db.from("request_targets").select("request_id,hospital_id,status,missing").eq("sim_id", sim).limit(1000),
     db.rpc("double_assignment_count", { p_sim: sim }),
+    // Precomputed on the real road network (migration 0008); no routing call at run time.
+    db.from("travel_times").select("hospital_name,duration_s,distance_m,computed_at"),
   ]);
   const simData = check(simRow);
   if (!simData) return null;
@@ -45,7 +68,8 @@ async function state(sim: string, required: string[]) {
     // The ambulance position. hospital_coverage measures every distance from this point.
     origin: { lon: CITY.lon, lat: CITY.lat, radius_m: CITY.radiusM },
     sim_time: (simData as { sim_time: string }).sim_time,
-    coverage: check(coverage),
+    coverage: withTravelTimes(check(coverage) as Coverage[], check(travel) as Travel[]),
+    travel_computed_at: (check(travel) as Travel[])[0]?.computed_at ?? null,
     hospitals: check(hospitals),
     requests: check(requests),
     targets: check(targets),

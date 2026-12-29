@@ -160,6 +160,14 @@ begin
     raise exception 'at_least_2: hospital 1 with 1 of 3 should be unavailable';
   end if;
 
+  -- Every hospital of a practice set has a precomputed travel time (0008).
+  select count(*) into v_n from public.hospitals h
+   where h.sim_id = v_sim
+     and not exists (select 1 from public.travel_times tt where tt.hospital_name = h.name);
+  if v_n <> 0 then raise exception '% hospital(s) have no travel time', v_n; end if;
+  select count(*) into v_n from public.travel_times;
+  if v_n <> 15 then raise exception 'expected 15 travel times, got %', v_n; end if;
+
   -- Cleanup of old simulations.
   update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
   if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;

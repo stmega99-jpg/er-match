@@ -10,6 +10,8 @@ type Coverage = {
   lon: number;
   lat: number;
   distance_m: number;
+  travel_s: number | null;
+  road_m: number | null;
   present: string[];
   missing: string[];
   status: "green" | "yellow";
@@ -29,6 +31,7 @@ type Snapshot = {
   origin: { lon: number; lat: number; radius_m: number };
   sim_time: string;
   coverage: Coverage[];
+  travel_computed_at: string | null;
   hospitals: { hospital_id: string; name: string }[];
   requests: RequestRow[];
   targets: Target[];
@@ -43,6 +46,12 @@ type Incident = {
   double_assignments: number;
   steps: IncidentStep[];
 };
+
+function arrivalText(h: { travel_s: number | null; road_m: number | null }) {
+  if (h.travel_s == null) return "arrival time n/a";
+  const road = h.road_m == null ? "" : `, ${(h.road_m / 1000).toFixed(1)} km by road`;
+  return `${Math.max(1, Math.round(h.travel_s / 60))} min${road}`;
+}
 
 function missingText(missing: string[] | null | undefined) {
   const m = missing ?? [];
@@ -235,6 +244,11 @@ export default function Simulator() {
             <h2>
               Hospitals: <Num>{greens}</Num> green of <Num>{snap?.coverage.length ?? 0}</Num>
             </h2>
+            <p className="muted" style={{ marginTop: 0 }}>
+              Arrival times were calculated in advance on real roads (Amazon Location Service, ordinary car,
+              traffic not included). They are not live and do not change with the clock. Green hospitals are
+              listed fastest first.
+            </p>
             <HospitalMap hospitals={snap?.coverage ?? []} origin={snap?.origin ?? null} />
             {snap?.coverage.map((h) => (
               <div key={h.hospital_id} className={`hospital ${h.status}`}>
@@ -242,7 +256,9 @@ export default function Simulator() {
                   <span className={`dot ${h.status}`} />
                   {h.name}
                 </div>
-                <div className="muted"><Num>{`${(h.distance_m / 1000).toFixed(1)} km`}</Num></div>
+                <div className="muted">
+                  <Num>{arrivalText(h)}</Num>
+                </div>
                 <div className="detail">
                   <Live
                     text={

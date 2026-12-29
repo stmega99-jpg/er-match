@@ -6,7 +6,7 @@
 |---|---|---|
 | 新しい Amplify（Gen 3） | ホスティング、PostgreSQL 17、サインイン（Better Auth）、データ API（PostgREST 互換）、行ごとの権限（RLS） | 確認済み |
 | PostGIS | 半径内の病院を絞る | 付属 DB で使えることは確認済み |
-| Amazon Location Service | 地図の表示と、上位の病院への到着時間 | 確認済み |
+| Amazon Location Service | 地図の表示と、15病院すべてへの到着時間（事前に一度だけ計算） | 確認済み |
 | Amazon Bedrock | 症状の文から科の候補を出す。Amplify の一次連携で呼ぶ | 確認済み。使うモデルは未決定 |
 
 Aurora DSQL は作品に入れない。記事で「広い範囲に広げるとき」の話として書く。
@@ -15,15 +15,19 @@ Aurora DSQL は作品に入れない。記事で「広い範囲に広げると�
 
 - 画面は Amplify で公開できる枠組みを使う。【未確認】どれが一番スムーズかは、`aws-amplify` スキルに従って選ぶ。
 - 地図の表示は、ブラウザから Location Service の API キーで呼ぶ。キーで使える操作は地図の表示（`geo-maps:*`）だけ、自分のサイトのドメインに限る。
-- 到着時間の計算はサーバー側のコード（ルートハンドラ）で呼ぶ。上位の病院だけに絞り、結果は短い時間ためておく。
+- 到着時間は、実際の道路で事前に一度だけ計算して DB に入れる。救急車の位置（`lib/specialties.ts` の `CITY`）と15病院の位置は固定なので、誰が開いても値は同じになるため。
+  - `scripts/calc-travel-times.mjs` が、Location Service の `CalculateRouteMatrix`（Car、渋滞情報は使わない）を開発者の AWS 認証で1回呼び、結果を migration `0008` で `travel_times` 表に入れる。元の応答は `db/tests/results/travel_times.json`。
+  - アプリは実行中に道のりの計算を呼ばない。`/api/sim` が `travel_times` を読み、15病院すべてに到着時間を付ける。緑の病院を到着時間の早い順に先頭に並べ、黄色の病院もその後に到着時間の早い順に並べる。
+  - 画面に「到着時間は実際の道路で事前に計算した値で、時計を進めても変わらない」と書く。
+  - 救急車や病院の位置を変えたときは、スクリプトをもう一度実行し、新しい migration で入れ直す。
 - Bedrock の呼び出しもサーバー側のコードで行う。
 
 ## 権限の注意
 
-- サーバー側から Location Service を呼ぶにはカスタム統合が要る。カスタム統合は権限を付けないので、環境の権限モードを full にし、環境の役割に到着時間の計算の権限だけを付ける。
-- full にすると、役割に付いた権限をすべて使えるようになる。付ける権限は最小限にする。
+- 到着時間を事前に計算する方式にしたため、サーバー側から Location Service を呼ばない。環境の権限モードは `scoped` のままでよく、IAM の役割も変えない。
+- 将来、救急車を動かせるようにして実行中に道のりを計算する場合は、サーバー側から Location Service を呼ぶ権限が要る。カスタム統合は権限を付けない（環境変数を渡すだけ）ので、必要なのは権限モード `full` と、その権限を付けた役割のほう。CLI が作る役割には `PowerUserAccess` が付いているため、先に最小権限の役割（ログ、キャッシュ、`amplifygen3:Connect`、`signin:CreateOAuth2Token`、`geo-routes:CalculateRouteMatrix`）に差し替えてから `full` に切り替える。
 - Bedrock のモデルを AWS コンソールで使える状態にする作業が要るかもしれない。【未確認】
-- Location Service の API キーを作る作業が要る。
+- Location Service の API キーは作成済み（`er-match-map`。`geo-maps:*` のみ、リファラー制限つき、2027-03-31 まで）。
 
 ## データの形
 

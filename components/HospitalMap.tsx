@@ -12,6 +12,7 @@ export type MapHospital = {
   lat: number;
   missing: string[];
   status: "green" | "yellow";
+  travel_s: number | null;
 };
 
 // Public values: the key only allows map display (geo-maps:*) from this site's domains.
@@ -84,7 +85,12 @@ export default function HospitalMap({ hospitals, origin }: { hospitals: MapHospi
         title.textContent = h.name;
         const line = document.createElement("div");
         line.textContent = text;
-        body.append(title, line);
+        const eta = document.createElement("div");
+        eta.textContent =
+          h.travel_s == null
+            ? "Arrival time n/a"
+            : `About ${Math.max(1, Math.round(h.travel_s / 60))} min by car (calculated in advance)`;
+        body.append(title, line, eta);
         popup.setDOMContent(body);
         return new maplibre.Marker({ element: el }).setLngLat([h.lon, h.lat]).setPopup(popup).addTo(m);
       });
