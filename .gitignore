@@ -10,3 +10,6 @@ next-env.d.ts
 .secrets/
 
 /amplify.local.json
+
+.env*
+!.env.example

@@ -1,0 +1,126 @@
+import { backend } from "@/lib/backend";
+import { CITY, CLOCK_PRESETS, SPECIALTY_CODES } from "@/lib/specialties";
+
+// One endpoint, a fixed list of actions. Every value is validated here before it
+// reaches the database functions, which validate again.
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CONDITIONS = ["all_required", "at_least_2"];
+
+class BadRequest extends Error {}
+
+function uuid(v: unknown, name: string): string {
+  if (typeof v !== "string" || !UUID.test(v)) throw new BadRequest(`${name} must be a UUID`);
+  return v;
+}
+
+function specialties(v: unknown): string[] {
+  if (!Array.isArray(v) || v.length < 1 || v.length > 5) throw new BadRequest("pick 1 to 5 specialties");
+  for (const s of v) if (typeof s !== "string" || !SPECIALTY_CODES.includes(s)) throw new BadRequest("unknown specialty");
+  return [...new Set(v as string[])].sort();
+}
+
+function check<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data as T;
+}
+
+async function state(sim: string, required: string[]) {
+  const db = backend();
+  const [simRow, coverage, hospitals, requests, targets, doubles] = await Promise.all([
+    db.from("simulations").select("sim_time").eq("sim_id", sim).maybeSingle(),
+    db.rpc("hospital_coverage", {
+      p_sim: sim, p_required: required, p_lon: CITY.lon, p_lat: CITY.lat, p_radius_m: CITY.radiusM,
+    }),
+    db.from("hospitals").select("hospital_id,name").eq("sim_id", sim),
+    db.from("requests")
+      .select("request_id,required_specialties,condition,status,confirmed_hospital_id,created_at")
+      .eq("sim_id", sim).order("created_at", { ascending: false }).limit(10),
+    db.from("request_targets").select("request_id,hospital_id,status").eq("sim_id", sim).limit(1000),
+    db.rpc("double_assignment_count", { p_sim: sim }),
+  ]);
+  const simData = check(simRow);
+  if (!simData) return null;
+  return {
+    sim_id: sim,
+    sim_time: (simData as { sim_time: string }).sim_time,
+    coverage: check(coverage),
+    hospitals: check(hospitals),
+    requests: check(requests),
+    targets: check(targets),
+    double_assignments: check(doubles),
+  };
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const db = backend();
+    const action = body.action;
+
+    if (action === "init") {
+      // Reuse the viewer's simulation when it still exists; otherwise make a new one.
+      if (typeof body.sim_id === "string" && UUID.test(body.sim_id)) {
+        const s = await state(body.sim_id, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"]));
+        if (s) return Response.json(s);
+      }
+      const sim = check(await db.rpc("create_simulation", {})) as unknown as string;
+      return Response.json(await state(sim, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"])));
+    }
+
+    const sim = uuid(body.sim_id, "sim_id");
+    const required = specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"]);
+    let result: unknown = null;
+
+    switch (action) {
+      case "state":
+        break;
+      case "send": {
+        const condition = String(body.condition);
+        if (!CONDITIONS.includes(condition)) throw new BadRequest("invalid condition");
+        result = check(await db.rpc("send_request", {
+          p_sim: sim, p_required: required, p_condition: condition,
+          p_lon: CITY.lon, p_lat: CITY.lat, p_radius_m: CITY.radiusM,
+        }));
+        break;
+      }
+      case "accept":
+        result = check(await db.rpc("accept_request", {
+          p_sim: sim, p_request: uuid(body.request_id, "request_id"), p_hospital: uuid(body.hospital_id, "hospital_id"),
+        }));
+        break;
+      case "leave": {
+        const code = String(body.specialty);
+        if (!SPECIALTY_CODES.includes(code)) throw new BadRequest("unknown specialty");
+        result = check(await db.rpc("doctor_leaves", {
+          p_sim: sim, p_hospital: uuid(body.hospital_id, "hospital_id"), p_specialty: code,
+        }));
+        break;
+      }
+      case "clock": {
+        const preset = CLOCK_PRESETS.find((p) => p.iso === body.time);
+        if (!preset) throw new BadRequest("unknown clock time");
+        check(await db.rpc("set_sim_time", { p_sim: sim, p_time: preset.iso }));
+        break;
+      }
+      case "incident":
+        result = check(await db.rpc("run_incident", {
+          p_sim: sim, p_ambulances: 10, p_required: ["neurosurgery", "oral_surgery", "plastic_surgery"],
+          p_lon: CITY.lon, p_lat: CITY.lat, p_radius_m: CITY.radiusM,
+        }));
+        break;
+      case "reset":
+        check(await db.rpc("reset_simulation", { p_sim: sim }));
+        break;
+      default:
+        throw new BadRequest("unknown action");
+    }
+
+    const s = await state(sim, required);
+    if (!s) throw new BadRequest("simulation not found");
+    return Response.json({ ...s, result });
+  } catch (e) {
+    if (e instanceof BadRequest) return Response.json({ error: e.message }, { status: 400 });
+    console.error("api/sim failed:", e instanceof Error ? e.message : e);
+    return Response.json({ error: "Something went wrong. Please try again." }, { status: 500 });
+  }
+}
