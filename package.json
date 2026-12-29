@@ -1,40 +1,44 @@
 {
-    "name": "er-match",
-    "private": true,
-    "description": "Fictional ER acceptance-matching demo (database layer and tests)",
-    "license": "MIT",
-    "type": "module",
-    "scripts": {
-        "db:migrate": "bash scripts/migrate.sh",
-        "test:sql": "psql \"$DATABASE_URL\" -v ON_ERROR_STOP=1 -f db/tests/functional.sql",
-        "test:concurrency": "node db/tests/concurrency.mjs",
-        "dev": "next dev",
-        "build": "next build",
-        "start": "next start",
-        "lint": "eslint"
-    },
-    "dependencies": {
-        "@ai-sdk/amazon-bedrock": "^5.0.173",
-        "@aws-amplifygen3/auth-js": "^1.0.0",
-        "@aws-amplifygen3/backend-client-js": "^1.0.0",
-        "@aws-amplifygen3/db-js": "^1.0.0",
-        "@aws-amplifygen3/postgrest-js": "^1.0.0",
-        "@aws-sdk/credential-providers": "^3.1198.0",
-        "ai": "^7.1.22",
-        "maplibre-gl": "^5.24.2",
-        "next": "16.5.3",
-        "pg": "^8.13.0",
-        "react": "19.3.1",
-        "react-dom": "19.3.1"
-    },
-    "devDependencies": {
-        "@aws-amplifygen3/adapter-nextjs": "^1.1.1",
-        "@types/node": "^20",
-        "@types/react": "^19",
-        "@types/react-dom": "^19",
-        "eslint": "^10",
-        "eslint-config-next": "16.5.3",
-        "sharp": "^0.35.6",
-        "typescript": "^5"
-    }
+  "name": "er-match",
+  "private": true,
+  "description": "Fictional ER acceptance-matching simulator (AWS Amplify Gen 3). Not for real emergencies.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "test:sql": "node scripts/cloud-sql.mjs --env preview --file db/tests/functional.sql",
+    "test:concurrency": "node db/tests/concurrency.mjs 50 20",
+    "test:demo": "node db/tests/demo-parity.mjs",
+    "test:deadlock": "node db/tests/deadlock-cleanup.mjs",
+    "check:positions": "node scripts/check-positions.mjs 500",
+    "export:figures": "node scripts/export-figures.mjs",
+    "export:demo-data": "node scripts/export-demo-data.mjs"
+  },
+  "dependencies": {
+    "@ai-sdk/amazon-bedrock": "^5.0.173",
+    "@aws-amplifygen3/auth-js": "^1.0.0",
+    "@aws-amplifygen3/backend-client-js": "^1.0.0",
+    "@aws-amplifygen3/db-js": "^1.0.0",
+    "@aws-amplifygen3/postgrest-js": "^1.0.0",
+    "@aws-sdk/credential-providers": "^3.1198.0",
+    "ai": "^7.1.22",
+    "maplibre-gl": "^5.24.2",
+    "next": "16.5.3",
+    "pg": "^8.13.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@aws-amplifygen3/adapter-nextjs": "^1.1.1",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "sharp": "^0.35.6",
+    "typescript": "^5"
+  }
 }

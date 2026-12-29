@@ -22,7 +22,8 @@
 - [x] 12. 見る人ごとの練習用データ、リセット、古いデータの自動削除（`create_simulation()` が作る前に24時間使われていないデータを消し、上限500件も維持。画面を開き直すと `touch_simulation()` で使用中として記録。消えたデータで操作すると 410 を返し、画面は新しいデータに切り替える。定期実行はタスク15で作るときに削除も呼べる。preview で確認済み）
 - [x] 13. ブラウザだけで動くデモ表示を入れる（範囲は色分け、事故ボタン、23:00、リセットの4つ。`/api/sim` が応答しないか 5xx のとき自動で切り替え、`?demo=1` でも開ける。保存なし。規則は `lib/demo-engine.mjs`、データは `lib/demo-data.mjs`。DB と同じ結果かは `db/tests/demo-parity.mjs`（15項目）で確認。preview で確認済み）
 - [x] 14. 呼び出し回数の上限と、エラー時の表示を入れる（`/api/sim` の上限は 7a。Bedrock は タスク10。地図は動かせる範囲とズーム 10〜16 に制限。AWS Budgets `er-match-monthly-5usd`：月5ドル、実際の費用と予測が超えたら funwarisay@gmail.com にメール。つながらないときの表示を短い英文に統一。preview で確認済み）
-- [ ] 15. 定期的な軽いアクセスを入れる（`/api/keepalive` と `.github/workflows/keepalive.yml`、3日おき。呼ぶと Last used が更新されることを preview で確認済み。残り：GitHub Actions から手動で1回実行して成功を確かめる。本番公開の後に呼ぶ先を production に切り替える）
+- [x] 15. 定期的な軽いアクセスを入れる（`/api/keepalive` と `.github/workflows/keepalive.yml`、3日おき。呼ぶと Last used が更新されることを preview で確認済み。GitHub Actions の手動実行 #1 が成功）
+- [ ] 15a. 残り：本番公開（タスク17）の後に、`.github/workflows/keepalive.yml` の `KEEPALIVE_URL` を production の URL に切り替え、手動で1回実行して成功を確かめる
 - [~] 16. README を書く
 - [ ] 17. ★ production への公開を確かめてから「はい」を出す
 - [ ] 18. ★ 応募の提出物をそろえる

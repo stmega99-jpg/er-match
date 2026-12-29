@@ -24,7 +24,8 @@ const PARALLEL = Number(process.argv[3] ?? 20);
 const LON = -122.33, LAT = 47.6;
 const TRIO = ['neurosurgery', 'oral_surgery', 'plastic_surgery'];
 const url = process.env.DATABASE_URL;
-const cloudEnv = process.env.CLOUD_ENV;
+// Without DATABASE_URL, the deployed preview backend is used (CLOUD_ENV picks another).
+const cloudEnv = process.env.CLOUD_ENV ?? (url ? undefined : 'preview');
 if (!url && !cloudEnv) { console.error('set DATABASE_URL or CLOUD_ENV'); process.exit(2); }
 
 const pool = new pg.Pool({ ...(cloudEnv ? cloudPgConfig(cloudEnv) : { connectionString: url }), max: PARALLEL + 2 });
