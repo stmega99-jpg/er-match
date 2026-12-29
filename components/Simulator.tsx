@@ -137,6 +137,17 @@ export default function Simulator() {
           return s;
         }
         let json = await res.json();
+        if (res.status === 429) {
+          // Over a request limit (migration 0012). Busy server: show the offline demo.
+          if (json.demo) {
+            const s = enterDemo(required);
+            setSnap(s);
+            setIncident(null);
+            setMessage(json.error);
+            return s;
+          }
+          throw new Error(json.error ?? "Too many actions in a short time. Please wait a minute.");
+        }
         if (res.status === 410) {
           // The practice set was removed after 24 hours unused: start a new one.
           const fresh = await fetch("/api/sim", {
@@ -178,10 +189,11 @@ export default function Simulator() {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "init", sim_id: localStorage.getItem(STORAGE_KEY), required: DEFAULT_REQUIRED }),
         }).catch(() => null);
-        if (!res || serverDown(res.status)) {
+        if (!res || serverDown(res.status) || res.status === 429) {
+          const busy = res && res.status === 429 ? ((await res.json().catch(() => ({}))) as { error?: string }).error : null;
           if (!cancelled) {
             setSnap(enterDemo(DEFAULT_REQUIRED));
-            setMessage(DEMO_SWITCH_TEXT);
+            setMessage(busy ?? DEMO_SWITCH_TEXT);
           }
           return;
         }
@@ -243,7 +255,8 @@ export default function Simulator() {
       setBusy(false);
       await call({ action: "state", sim_id: snap.sim_id, required: codes });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Request failed");
+      // fetch itself failing ("Failed to fetch") is a network problem, not a message for the viewer.
+      setError(e instanceof TypeError ? "Could not reach the server. Please try again." : e instanceof Error ? e.message : "Request failed");
     } finally {
       setBusy(false);
     }

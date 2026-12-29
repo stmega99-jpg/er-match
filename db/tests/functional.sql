@@ -238,6 +238,52 @@ begin
     delete from public.simulations where sim_id = v_new;
   end;
 
+  -- /api/sim limits (0012). Rolled back at the end so the real counters stay as they are.
+  begin
+    declare
+      v_c    jsonb;
+      v_n24  int;
+      v_glob int;
+    begin
+      -- New practice sets in 24 hours: a limit equal to today's count refuses, one more allows.
+      select count(*) into v_n24 from public.simulations where created_at > now() - interval '24 hours';
+      v_c := public.claim_new_simulation(v_n24);
+      if (v_c->>'allowed')::boolean or v_c->>'reason' <> 'new_set_limit' then
+        raise exception 'new set limit should refuse: %', v_c;
+      end if;
+      v_c := public.claim_new_simulation(v_n24 + 1);
+      if (v_c->>'allowed')::boolean is not true then raise exception 'new set limit should allow: %', v_c; end if;
+
+      -- Per practice set: limit 2 per minute -> allowed, allowed, refused.
+      v_c := public.claim_api_call(v_sim, 2, 1000000);
+      if (v_c->>'allowed')::boolean is not true then raise exception 'first action should be allowed: %', v_c; end if;
+      v_c := public.claim_api_call(v_sim, 2, 1000000);
+      if (v_c->>'allowed')::boolean is not true then raise exception 'second action should be allowed: %', v_c; end if;
+      v_c := public.claim_api_call(v_sim, 2, 1000000);
+      if (v_c->>'allowed')::boolean or v_c->>'reason' <> 'per_sim_limit' then
+        raise exception 'third action should hit the per-set limit: %', v_c;
+      end if;
+
+      -- Global: a limit equal to this hour's count refuses.
+      select u.calls into v_glob from public.api_usage u
+       where u.bucket = date_trunc('hour', now()) and u.scope = 'global';
+      v_c := public.claim_api_call(null, 60, v_glob);
+      if (v_c->>'allowed')::boolean or v_c->>'reason' <> 'global_limit' then
+        raise exception 'action should hit the global limit: %', v_c;
+      end if;
+
+      -- An unknown set gets no counter row.
+      v_c := public.claim_api_call('00000000-0000-4000-8000-000000000000', 60, 1000000);
+      if v_c->>'reason' <> 'unknown_simulation' then raise exception 'unknown set: %', v_c; end if;
+      if exists (select 1 from public.api_usage where scope = '00000000-0000-4000-8000-000000000000') then
+        raise exception 'an unknown set must not get a counter row';
+      end if;
+      raise exception 'rollback_api_limit_test';
+    end;
+  exception when others then
+    if sqlerrm <> 'rollback_api_limit_test' then raise; end if;
+  end;
+
   -- Cleanup of old simulations.
   update public.simulations set last_used_at = now() - interval '2 days' where sim_id = v_sim;
   if public.cleanup_old_simulations(interval '24 hours') < 1 then raise exception 'cleanup removed nothing'; end if;

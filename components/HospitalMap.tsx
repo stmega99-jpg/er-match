@@ -44,6 +44,14 @@ export default function HospitalMap({ hospitals, origin }: { hospitals: MapHospi
         // Frames every fictional hospital (they spread about 14 km north to south).
         center: [-122.343, 47.61],
         zoom: 11,
+        // Keep the map around the fictional city, so one viewer loads a bounded number of
+        // tiles (the map tiles are billed per tile after the free tier).
+        maxBounds: [
+          [-122.52, 47.48],
+          [-122.16, 47.74],
+        ],
+        minZoom: 10,
+        maxZoom: 16,
         attributionControl: { compact: true },
       });
       m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");

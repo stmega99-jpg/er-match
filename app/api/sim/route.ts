@@ -10,6 +10,14 @@ class BadRequest extends Error {}
 // The viewer's practice set was removed (unused for 24 hours, migration 0011).
 class Expired extends Error {}
 const EXPIRED_TEXT = "Your practice data expired. A new one was created.";
+// Over a request limit (migration 0012). demo: the page should switch to the offline demo.
+class TooMany extends Error {
+  constructor(readonly reason: string, readonly demo: boolean) {
+    super(reason);
+  }
+}
+const LIMITS = { perMinute: 60, globalHour: 2000, new24h: 400 };
+type Claim = { allowed: boolean; reason?: string };
 
 function uuid(v: unknown, name: string): string {
   if (typeof v !== "string" || !UUID.test(v)) throw new BadRequest(`${name} must be a UUID`);
@@ -86,19 +94,44 @@ export async function POST(request: Request) {
     const db = backend();
     const action = body.action;
 
+    // Counts one action toward the limits. Unknown set: Expired (a new one is made on init).
+    const claim = async (p_sim: string | null) => {
+      const c = check(await db.rpc("claim_api_call", {
+        p_sim, p_per_minute: LIMITS.perMinute, p_global_hour: LIMITS.globalHour,
+      })) as unknown as Claim;
+      if (c.allowed) return;
+      if (c.reason === "unknown_simulation") throw new Expired();
+      throw new TooMany(c.reason ?? "limit", c.reason !== "per_sim_limit");
+    };
+
     if (action === "init") {
       // Reuse the viewer's simulation when it still exists; otherwise make a new one.
-      if (typeof body.sim_id === "string" && UUID.test(body.sim_id)) {
+      const known = typeof body.sim_id === "string" && UUID.test(body.sim_id) ? body.sim_id : null;
+      let reuse = known !== null;
+      if (known) {
+        try {
+          await claim(known);
+        } catch (e) {
+          if (!(e instanceof Expired)) throw e;
+          reuse = false;
+        }
+      }
+      if (known && reuse) {
         // Mark it as used, so a set that is only being looked at is not removed.
-        const alive = check(await db.rpc("touch_simulation", { p_sim: body.sim_id })) as unknown as boolean;
-        const s = alive ? await state(body.sim_id, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"])) : null;
+        const alive = check(await db.rpc("touch_simulation", { p_sim: known })) as unknown as boolean;
+        const s = alive ? await state(known, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"])) : null;
         if (s) return Response.json(s);
       }
+      // A new practice set: at most 400 in 24 hours, so the cap of 500 never pushes out a set in use.
+      const n = check(await db.rpc("claim_new_simulation", { p_max_24h: LIMITS.new24h })) as unknown as Claim;
+      if (!n.allowed) throw new TooMany(n.reason ?? "new_set_limit", true);
+      await claim(null);
       const sim = check(await db.rpc("create_simulation", {})) as unknown as string;
       return Response.json(await state(sim, specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"])));
     }
 
     const sim = uuid(body.sim_id, "sim_id");
+    await claim(sim);
     const required = specialties(body.required ?? ["neurosurgery", "oral_surgery", "plastic_surgery"]);
     let result: unknown = null;
 
@@ -159,6 +192,14 @@ export async function POST(request: Request) {
     return Response.json({ ...s, result });
   } catch (e) {
     if (e instanceof BadRequest) return Response.json({ error: e.message }, { status: 400 });
+    if (e instanceof TooMany) {
+      return Response.json(
+        e.demo
+          ? { error: "The server is busy right now, so this page is showing the offline demo.", demo: true, reason: e.reason }
+          : { error: "Too many actions in a short time. Please wait a minute.", demo: false, reason: e.reason },
+        { status: 429, headers: { "retry-after": "60" } },
+      );
+    }
     // A database function raises "unknown simulation" for a set that no longer exists.
     if (e instanceof Expired || (e instanceof Error && e.message.includes("unknown simulation"))) {
       return Response.json({ error: EXPIRED_TEXT, expired: true }, { status: 410 });
