@@ -1,0 +1,23 @@
+{
+  "rounds": 50,
+  "parallel_calls_per_round": 20,
+  "scenarios": {
+    "A": {
+      "rounds": 50,
+      "accepted_per_round_min": 1,
+      "accepted_per_round_max": 1,
+      "total_calls": 1000,
+      "failures": 0
+    },
+    "B": {
+      "rounds": 50,
+      "accepted_per_round_min": 1,
+      "accepted_per_round_max": 1,
+      "total_calls": 1000,
+      "failures": 0
+    }
+  },
+  "double_assignments": 0,
+  "passed": true,
+  "finished_at": "2026-12-28T19:03:20.590Z"
+}

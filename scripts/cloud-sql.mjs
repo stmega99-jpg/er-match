@@ -7,7 +7,7 @@
 // `aws amplifygen3 db token`. The token stays in this process: it is never printed
 // or written to disk. Needs no psql and no Docker.
 import pg from 'pg';
-import { execFileSync } from 'node:child_process';
+import { cloudPgConfig } from './cloud-config.mjs';
 import { readFileSync } from 'node:fs';
 
 const args = process.argv.slice(2);
@@ -24,19 +24,7 @@ if (!file && !inline) {
 }
 const sql = file ? readFileSync(file, 'utf8') : inline;
 
-const out = execFileSync('aws', ['amplifygen3', 'db', 'token', '--env', env, '--output', 'json'], {
-  encoding: 'utf8',
-  stdio: ['ignore', 'pipe', 'inherit'],
-});
-const t = JSON.parse(out.slice(out.indexOf('{')));
-const client = new pg.Client({
-  host: t.host,
-  port: Number(t.port),
-  user: t.user,
-  password: t.token,
-  database: t.database,
-  ssl: true,
-});
+const client = new pg.Client(cloudPgConfig(env));
 client.on('notice', (n) => console.log(`NOTICE: ${n.message}`));
 await client.connect();
 try {

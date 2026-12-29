@@ -1,6 +1,7 @@
 // Concurrency test for the double-assignment guarantee.
 //
 //   DATABASE_URL=postgres://... node db/tests/concurrency.mjs [rounds] [parallel]
+//   CLOUD_ENV=preview node db/tests/concurrency.mjs [rounds] [parallel]   (deployed backend, no psql needed)
 //
 // Defaults: 50 rounds x 20 parallel calls (override with the two arguments).
 // Scenario A, "one hospital, many requests": `parallel` requests are sent to the
@@ -13,6 +14,7 @@
 import pg from 'pg';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { cloudPgConfig } from '../../scripts/cloud-config.mjs';
 import { fileURLToPath } from 'node:url';
 
 const ROUNDS = Number(process.argv[2] ?? 50);
@@ -20,9 +22,10 @@ const PARALLEL = Number(process.argv[3] ?? 20);
 const LON = -122.33, LAT = 47.6;
 const TRIO = ['neurosurgery', 'oral_surgery', 'plastic_surgery'];
 const url = process.env.DATABASE_URL;
-if (!url) { console.error('set DATABASE_URL'); process.exit(2); }
+const cloudEnv = process.env.CLOUD_ENV;
+if (!url && !cloudEnv) { console.error('set DATABASE_URL or CLOUD_ENV'); process.exit(2); }
 
-const pool = new pg.Pool({ connectionString: url, max: PARALLEL + 2 });
+const pool = new pg.Pool({ ...(cloudEnv ? cloudPgConfig(cloudEnv) : { connectionString: url }), max: PARALLEL + 2 });
 const q = (text, params) => pool.query(text, params).then((r) => r.rows);
 const one = async (text, params) => (await q(text, params))[0];
 const accept = (sim, req, hosp) =>

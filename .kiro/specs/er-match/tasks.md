@@ -10,7 +10,7 @@
 - [x] 4. 架空の病院と当直表のデータを作る（`migrations/20261229000003_seed.sql`、病院15か所）
 - [x] 5. 病院を色分けする関数と、全部か無しかで枠を押さえる関数を作る（`migrations/20261229000002_functions.sql`）
 - [ ] 3a. 残り：デプロイ時のセキュリティ lint が未実行（この PC に psql も Docker もないため）。psql 16 以上を入れるか AWS_AMPLIFY_PSQL_BIN を設定して ws amplifygen3 db lint --env preview を実行し、結果を確かめる。production へ公開する前（タスク17）までに必ず行う
-- [~] 6. 二重割り当てがないことのテストを作り、結果を数字で残す（`db/tests/`）
+- [x] 6. 二重割り当てがないことのテストを作り、結果を数字で残す（`db/tests/`、結果は `db/tests/results/concurrency.json`。preview の DB で 50回×20件×2種類＝2,000回の同時呼び出し、毎回1件だけ成立、二重割り当て 0件）
 - [ ] 7. 1画面のシミュレータを作る（`aws-amplify` スキルで作る）
 - [ ] 8. ★ Location Service の API キーを作り、地図を表示する
 - [ ] 9. ★ 権限モードを確かめてから、サーバー側で到着時間を出す

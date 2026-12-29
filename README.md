@@ -76,3 +76,5 @@ which deletes every simulation unused for 24 hours.
 MIT, see `LICENSE`.
 
 To run SQL on a deployed backend without psql or Docker: `node scripts/cloud-sql.mjs --env preview --file db/tests/functional.sql` (uses `aws amplifygen3 db token`; the token is never printed).
+
+Concurrency test on a deployed backend: `CLOUD_ENV=preview node db/tests/concurrency.mjs 50 20` (result in `db/tests/results/concurrency.json`).
