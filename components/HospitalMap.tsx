@@ -19,10 +19,15 @@ const API_KEY = process.env.NEXT_PUBLIC_LOCATION_API_KEY;
 const REGION = process.env.NEXT_PUBLIC_LOCATION_REGION ?? "us-east-1";
 const COLORS = { green: "#1f9d55", yellow: "#d69e2e" };
 
-export default function HospitalMap({ hospitals }: { hospitals: MapHospital[] }) {
+export type MapOrigin = { lon: number; lat: number; radius_m: number };
+
+// Every position drawn here comes from the API: hospitals from hospital_coverage
+// (public.hospitals.location), the ambulance from the origin the server measured from.
+export default function HospitalMap({ hospitals, origin }: { hospitals: MapHospital[]; origin: MapOrigin | null }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<Marker[]>([]);
+  const ambulance = useRef<Marker | null>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -89,6 +94,29 @@ export default function HospitalMap({ hospitals }: { hospitals: MapHospital[] })
     };
   }, [hospitals, ready]);
 
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !origin) return;
+    let cancelled = false;
+    (async () => {
+      const maplibre = (await import("maplibre-gl")).default;
+      if (cancelled) return;
+      ambulance.current?.remove();
+      const el = document.createElement("div");
+      el.className = "map-ambulance";
+      el.textContent = "EMS";
+      el.setAttribute("translate", "no");
+      el.title = "Ambulance. Distances are measured from here.";
+      const popup = new maplibre.Popup({ offset: 14, closeButton: false }).setText(
+        "Ambulance (fictional). Distances are measured from here.",
+      );
+      ambulance.current = new maplibre.Marker({ element: el }).setLngLat([origin.lon, origin.lat]).setPopup(popup).addTo(m);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [origin, ready]);
+
   if (!API_KEY || failed) {
     return (
       <div className="mapbox">
@@ -97,11 +125,18 @@ export default function HospitalMap({ hospitals }: { hospitals: MapHospital[] })
     );
   }
   return (
-    <div
-      ref={box}
-      className="map"
-      role="region"
-      aria-label="Map of fictional hospitals. Green: every needed specialty on duty. Yellow: some missing."
-    />
+    <>
+      <div
+        ref={box}
+        className="map"
+        role="region"
+        aria-label="Map of fictional hospitals and the ambulance. Green: every needed specialty on duty. Yellow: some missing."
+      />
+      <div className="map-legend muted">
+        <span><span className="map-ambulance legend" translate="no">EMS</span> Ambulance (distances are measured from here)</span>
+        <span><span className="dot green" /> Every needed specialty on duty</span>
+        <span><span className="dot yellow" /> Some specialties missing</span>
+      </div>
+    </>
   );
 }

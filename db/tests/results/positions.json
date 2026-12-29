@@ -1,0 +1,470 @@
+{
+  "radius_m": 500,
+  "checked_at": "2026-12-29T01:55:10.447Z",
+  "results": [
+    {
+      "name": "Alder Point Clinic Hospital",
+      "lon": -122.31,
+      "lat": 47.568,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 65
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Brindle Hill Medical Center",
+      "lon": -122.335,
+      "lat": 47.66,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 2
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 238,
+          "categories": [
+            "dentist-dental_office",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 349,
+          "categories": [
+            "therapist",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 436,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Copperfield Medical Center",
+      "lon": -122.3215,
+      "lat": 47.5475,
+      "nearest_address": {
+        "type": "InterpolatedAddress",
+        "distance_m": 11
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Driftwood Community Hospital",
+      "lon": -122.348,
+      "lat": 47.652,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 5
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 144,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 308,
+          "categories": [
+            "family-general_practice_physicians",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 319,
+          "categories": [
+            "consumer_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 379,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 476,
+          "categories": [
+            "family-general_practice_physicians",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Foxglove Heights Hospital",
+      "lon": -122.361,
+      "lat": 47.545,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 10
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Ironwood Bay Hospital",
+      "lon": -122.288,
+      "lat": 47.56,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 2
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 285,
+          "categories": [
+            "optical",
+            "specialty_store",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 392,
+          "categories": [
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 440,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Kestrel Ridge Hospital",
+      "lon": -122.315,
+      "lat": 47.625,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 10
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Lantern Bay Medical Center",
+      "lon": -122.357,
+      "lat": 47.637,
+      "nearest_address": {
+        "type": "PointOfInterest",
+        "distance_m": 14
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 178,
+          "categories": [
+            "nursing_home",
+            "consumer_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 184,
+          "categories": [
+            "therapist",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 184,
+          "categories": [
+            "wellness_center_and_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 184,
+          "categories": [
+            "therapist",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 184,
+          "categories": [
+            "therapist",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 186,
+          "categories": [
+            "chiropractor",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 201,
+          "categories": [
+            "medical_services-clinics",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Marrow Creek Medical Center",
+      "lon": -122.305,
+      "lat": 47.675,
+      "nearest_address": {
+        "type": "InterpolatedAddress",
+        "distance_m": 11
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Mossgate Memorial Hospital",
+      "lon": -122.3,
+      "lat": 47.6,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 11
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 149,
+          "categories": [
+            "family-general_practice_physicians",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 387,
+          "categories": [
+            "social_service",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Northbridge General Hospital",
+      "lon": -122.344,
+      "lat": 47.615,
+      "nearest_address": {
+        "type": "SecondaryAddress",
+        "distance_m": 6
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 143,
+          "categories": [
+            "family-general_practice_physicians",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 143,
+          "categories": [
+            "family-general_practice_physicians",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 267,
+          "categories": [
+            "chiropractor",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 324,
+          "categories": [
+            "therapist",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 324,
+          "categories": [
+            "chiropractor",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 401,
+          "categories": [
+            "chiropractor",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 459,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 483,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Quillstone Hospital",
+      "lon": -122.298,
+      "lat": 47.578,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 8
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": []
+    },
+    {
+      "name": "Saltmarsh Regional Hospital",
+      "lon": -122.333,
+      "lat": 47.579,
+      "nearest_address": {
+        "type": "Street",
+        "distance_m": 19
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 281,
+          "categories": [
+            "chiropractor",
+            "wellness_center_and_services",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tidewater Park Hospital",
+      "lon": -122.399,
+      "lat": 47.64,
+      "nearest_address": {
+        "type": "PointOfInterest",
+        "distance_m": 10
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 41,
+          "categories": [
+            "medical_services-clinics",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Willowmere Hospital",
+      "lon": -122.386,
+      "lat": 47.561,
+      "nearest_address": {
+        "type": "PointAddress",
+        "distance_m": 12
+      },
+      "hospitals_within_radius": [],
+      "healthcare_within_radius": [
+        {
+          "distance_m": 93,
+          "categories": [
+            "wellness_center_and_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 122,
+          "categories": [
+            "family-general_practice_physicians",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 122,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 122,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 135,
+          "categories": [
+            "optical",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 146,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 174,
+          "categories": [
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 180,
+          "categories": [
+            "medical_services-clinics",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 184,
+          "categories": [
+            "nursing_home",
+            "healthcare_and_healthcare_support_services",
+            "hospital_or_health_care_facility"
+          ]
+        },
+        {
+          "distance_m": 188,
+          "categories": [
+            "hospital_or_health_care_facility",
+            "family-general_practice_physicians"
+          ]
+        }
+      ]
+    }
+  ]
+}

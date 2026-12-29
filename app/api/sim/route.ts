@@ -42,6 +42,8 @@ async function state(sim: string, required: string[]) {
   if (!simData) return null;
   return {
     sim_id: sim,
+    // The ambulance position. hospital_coverage measures every distance from this point.
+    origin: { lon: CITY.lon, lat: CITY.lat, radius_m: CITY.radiusM },
     sim_time: (simData as { sim_time: string }).sim_time,
     coverage: check(coverage),
     hospitals: check(hospitals),

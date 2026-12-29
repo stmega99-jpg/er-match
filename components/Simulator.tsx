@@ -25,6 +25,7 @@ type RequestRow = {
 type Target = { request_id: string; hospital_id: string; status: string };
 type Snapshot = {
   sim_id: string;
+  origin: { lon: number; lat: number; radius_m: number };
   sim_time: string;
   coverage: Coverage[];
   hospitals: { hospital_id: string; name: string }[];
@@ -191,7 +192,7 @@ export default function Simulator() {
             <h2>
               Hospitals: <Num>{greens}</Num> green of <Num>{snap?.coverage.length ?? 0}</Num>
             </h2>
-            <HospitalMap hospitals={snap?.coverage ?? []} />
+            <HospitalMap hospitals={snap?.coverage ?? []} origin={snap?.origin ?? null} />
             {snap?.coverage.map((h) => (
               <div key={h.hospital_id} className={`hospital ${h.status}`}>
                 <div className="name">

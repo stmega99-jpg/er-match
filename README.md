@@ -78,3 +78,18 @@ MIT, see `LICENSE`.
 To run SQL on a deployed backend without psql or Docker: `node scripts/cloud-sql.mjs --env preview --file db/tests/functional.sql` (uses `aws amplifygen3 db token`; the token is never printed).
 
 Concurrency test on a deployed backend: `CLOUD_ENV=preview node db/tests/concurrency.mjs 50 20` (result in `db/tests/results/concurrency.json`).
+
+## Hospital positions: how they were checked
+
+The 15 fictional hospitals sit on a real base map (Seattle area). `node scripts/check-positions.mjs 500`
+reads the positions from the database (`public.hospitals`) and asks Amazon Location Places, signed with
+AWS credentials, two things per point. The result is in `db/tests/results/positions.json`.
+
+- On land: `ReverseGeocode` returns the nearest address and its distance. All 15 points have an
+  address, street or place within 2 to 65 m. The ambulance origin (-122.33, 47.60) has one 7 m away.
+- Not on a real hospital: `SearchNearby` with the `hospital` category returns 0 hospitals within
+  500 m of every point and of the ambulance origin. As a control, the same call at a point near a
+  real hospital (Harborview Medical Center) returns it at 80 m.
+
+Limits: this checks against Places data only, which can miss a facility. Clinics, doctors' offices
+and one urgent-care center are within 500 m of some points (listed under `healthcare_within_radius`).
