@@ -85,6 +85,15 @@ begin
      or (v_res->>'double_assignments')::int <> 0 then
     raise exception 'unexpected incident result: %', v_res;
   end if;
+  -- Ambulances 1-6 go to the green hospitals fastest arrival first (travel_times, 0009).
+  if (select string_agg(h.name, ' > ' order by (s->>'step')::int)
+        from jsonb_array_elements(v_res->'steps') s
+        join public.hospitals h on h.hospital_id = (s->>'hospital_id')::uuid
+       where s->>'result' = 'accepted')
+     <> 'Northbridge General Hospital > Saltmarsh Regional Hospital > Alder Point Clinic Hospital > '
+        'Brindle Hill Medical Center > Driftwood Community Hospital > Tidewater Park Hospital' then
+    raise exception 'incident should try hospitals fastest first: %', v_res->'steps';
+  end if;
 
   -- Request numbers: 1, 2 ... per practice set, back to 1 after reset.
   perform public.reset_simulation(v_sim);
