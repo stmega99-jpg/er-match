@@ -6,8 +6,8 @@ name: keepalive
 
 on:
   schedule:
-    # Days 1, 4, 7, ... 31 of each month at 03:17 UTC (12:17 JST). Never more than 3 days apart.
-    - cron: "17 3 */3 * *"
+    # Days 1, 4, 7, ... 31 of each month at 03:23 UTC (12:23 JST). Never more than 3 days apart.
+    - cron: "23 3 */3 * *"
   workflow_dispatch:
 
 permissions: {}
