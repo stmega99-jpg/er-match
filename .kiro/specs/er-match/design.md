@@ -78,7 +78,7 @@ Aurora DSQL は作品に入れない。記事で「広い範囲に広げると�
 - 3日おきに GitHub Actions（`.github/workflows/keepalive.yml`、毎月 1, 4, 7 … 31 日の 03:23 UTC と手動）から、公開 URL の `/api/keepalive` を POST で呼ぶ。AWS の認証情報は GitHub に置かない。200 以外なら実行が失敗し、GitHub から失敗のメールが届く。呼ぶ先は本番公開（タスク17）までは preview、その後は production。どのブランチが使われてもバックエンド全体が止まらない。
 - `/api/keepalive` は全体の回数制限に1回分数え、`cleanup_old_simulations()` で24時間使われていない練習用データも消す。
 - 確認（2026-12-29）：`aws amplifygen3 app get` の Last used（`DatabaseUsage.LastUsedAt`）が 15:55 のまま2時間動いていない状態で、公開中の `/api/keepalive` を 17:46:57 に1回呼ぶと、Last used は 18:00 に変わった。Last used は5分刻みで、最後のアクセスの約13分後の値になる（DB が5分で眠るため）。止める判断がこの値によるかは公式資料に書かれていないので、週に一度の確認は続ける。
-- 2026-12-31：最初の定期実行（03:17 UTC）が約4時間たっても動かなかった（schedule の実行が0件）。GitHub は負荷が高いと定期実行を遅らせたり捨てたりするため、gh workflow enable のあと cron の分を 17 から 23 に変えた。schedule の実行が緑になるまで、手動の実行（gh workflow run keepalive.yml）を3日おきに続ける。
+- 2026-12-31：最初の定期実行（03:17 UTC）は動かなかった（`schedule` の実行が0件）。`gh workflow enable` のあと cron の分を 17 から 23 に変えた。2027-01-01 の定期実行（03:23 UTC の予定）は約8時間遅れの 11:30 UTC に動き、成功した（run 53132214534、応答 200）。GitHub は負荷が高いと定期実行を遅らせたり捨てたりするので、次の予定（1月4日）以降も `gh run list -w keepalive.yml` で `schedule` の実行が緑になっているかを見る。7日で止まる条件には、8時間の遅れは十分に収まる。
 - 公開リポジトリに60日間動きがないと、GitHub は定期実行を止める。審査期間の終わり（2027年2月末）までに60日間動きのない期間はない。最後のコミットが1月15日でも、止まるのは3月中旬以降。地図のキーの期限（2027-03-31）と Location Service の無料枠（3か月）も2月末より後まで続く。
 - 無料プランの上限（2026-12-29 の使用量、Amplify の使用量ページ https://console.aws.amazon.com/amplifygen3/plan/usage）：Active CPU 492.6 / 18,000 vCPU 秒（3%）、Compute Memory 1,703.5 / 1,440,000 GB 秒、Backend Capacity 2 / 200 BCU-hours（バックエンドごとの上限は100）。CLI と Free Tier API では読めない。
 - 計算時間の上限は毎月100時間。5分使われない間は数えられない。自動アクセスは少ない回数にする。
